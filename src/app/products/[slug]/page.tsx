@@ -24,7 +24,6 @@ const PRODUCT_QUERY = `
     silverWeight,
     grossWeight,
     mainStoneType,
-    totalCaratWeight,
     diamondWeight,
     diamondColorClarity,
     secondaryStoneType,
@@ -47,7 +46,6 @@ type ProductDoc = {
   silverWeight?: number;
   grossWeight?: number;
   mainStoneType?: string;
-  totalCaratWeight?: number;
   diamondWeight?: number;
   diamondColorClarity?: string;
   secondaryStoneType?: string;
@@ -126,7 +124,10 @@ export async function generateStaticParams() {
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  const products = await getProducts();
+  const [products, saleSettings] = await Promise.all([
+    getProducts(),
+    writeClient.fetch('*[_type == "siteSettings" && _id == "siteSettings"][0]{saleEnabled,saleName,saleDiscountPercent,saleStartDate,saleEndDate}', {}, { cache: 'no-store' }),
+  ]);
   const raw = findProduct(products, slug);
 
   if (!raw || Number(raw.price) < 1000) {
@@ -143,7 +144,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     silverWeight: raw.silverWeight || 0,
     grossWeight: raw.grossWeight || 0,
     mainStoneType: correctSpelling(raw.mainStoneType || 'None'),
-    totalCaratWeight: raw.totalCaratWeight || 0,
     diamondColorClarity: raw.diamondColorClarity || '',
     description: correctSpelling(raw.description || ''),
     inStock: raw.inStock ?? true,
@@ -151,15 +151,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     images: raw.images || [],
     secondaryStoneType: correctSpelling(raw.secondaryStoneType || ''),
     csWeight: Number(raw.csWeight) || 0,
-    diamondWeight: Number(raw.diamondWeight) > 0
-      ? Number(raw.diamondWeight)
-      : (Number(raw.totalCaratWeight) > 0 && Number(raw.totalCaratWeight) !== Number(raw.csWeight)
-          ? Number(raw.totalCaratWeight)
-          : 0),
+    diamondWeight: Number(raw.diamondWeight) || 0,
     barcode: raw.barcode || '',
   };
 
-  const saleSettings = await writeClient.fetch('*[_type == "siteSettings" && _id == "siteSettings"][0]{saleEnabled,saleName,saleDiscountPercent,saleStartDate,saleEndDate}', {}, { cache: 'no-store' });
   const offerPrice = calculateSaleTotals(product.price, saleSettings).discountedSubtotal;
   const productSchema = {
     '@context': 'https://schema.org',
@@ -238,7 +233,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
+      <ProductDetailClient key={product._id} product={product} relatedProducts={relatedProducts} />
     </>
   );
 }

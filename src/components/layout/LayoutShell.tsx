@@ -31,7 +31,9 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     return <>{children}</>;
   }
 
-  const showWhatsApp = !cartOpen && !['/terms', '/privacy', '/checkout'].includes(pathname);
+  // The footer still offers WhatsApp where a floating link would cover purchase controls.
+  const showWhatsApp = !cartOpen && !['/terms', '/privacy', '/checkout', '/products', '/wishlist'].includes(pathname)
+    && !pathname.startsWith('/products/');
 
   // Storefront pages get the full navbar + footer
   return (
@@ -52,7 +54,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
       <Footer />
       <ShoppingAnalytics />
       {/* Payment & Trust Marquee Banner */}
-      <div className="relative z-10 overflow-hidden md:fixed md:bottom-0 md:left-0 md:right-0 md:z-40" style={{ backgroundColor: '#1a1a1a', borderTop: '1px solid #2d2a1e' }}>
+      <div className={`relative z-10 overflow-hidden md:fixed md:bottom-0 md:left-0 md:right-0 md:z-40 ${pathname.startsWith('/products/') ? 'max-md:mb-[calc(6rem+env(safe-area-inset-bottom))]' : ''}`} style={{ backgroundColor: '#1a1a1a', borderTop: '1px solid #2d2a1e' }}>
         <div className="flex whitespace-nowrap animate-marquee py-2">
           {[0, 1].map((copy) => (
             <span key={copy} className="flex items-center gap-0 text-[11px] tracking-wide" style={{ color: '#c9a84c' }}>

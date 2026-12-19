@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { productDetails } from '@/lib/product-details';
 import { useSearchParams } from 'next/navigation';
 import { safeCollectionReturn } from '@/lib/collection-state';
 import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
@@ -13,7 +14,6 @@ import { getSalePrice, useSeasonalSale } from '@/hooks/use-seasonal-sale';
 import { useCartStore } from '@/stores/cart-store';
 import { useCurrencyStore, formatPrice } from '@/stores/currency-store';
 import { useWishlistStore } from '@/stores/wishlist-store';
-import AnimatedSection from '@/components/ui/AnimatedSection';
 import RecentlyViewed from '@/components/catalog/RecentlyViewed';
 import ShippingOffer from '@/components/ui/ShippingOffer';
 import { useRecentlyViewedStore } from '@/stores/recently-viewed-store';
@@ -26,20 +26,6 @@ export interface RelatedProduct {
   images: string[];
   mainStoneType: string;
   category: string;
-}
-
-function generateDescription(product: ProductData): string {
-  if (product.description) return product.description;
-  const stone = product.mainStoneType !== 'None' ? product.mainStoneType : null;
-  const caratText = product.totalCaratWeight > 0 ? ` (${product.totalCaratWeight} ct)` : '';
-  const clarityText = product.diamondColorClarity ? `, graded ${product.diamondColorClarity}` : '';
-  const stonePhrase = stone
-    ? `, set with ${stone.toLowerCase()} gemstone details listed in the specifications${caratText}${clarityText}`
-    : '';
-  const weightText = product.silverWeight > 0 ? ` Weighing ${product.silverWeight}g` : '';
-  return `This ${product.name} is handcrafted in hallmarked 92.5 sterling silver${stonePhrase}.${weightText ? ' ' + weightText + ', it' : ' It'} is part of our ${product.category} collection, made at our Jaipur workshop by skilled artisans who carry forward generations of traditional silversmithing technique.
-
-The product specifications below show the available source details for this piece, including SKU, silver weight, gemstone fields, barcode, and category wherever they are present in the catalogue data. Founded in 2003, Surya Jewellers has been crafting fine silver jewellery from the gemstone capital of India for over two decades.`;
 }
 
 const categoryEmojis: Record<string, string> = {
@@ -67,7 +53,6 @@ export interface ProductData {
   silverWeight: number;
   grossWeight?: number;
   mainStoneType: string;
-  totalCaratWeight: number;
   diamondColorClarity: string;
   secondaryStoneType?: string;
   csWeight?: number;
@@ -93,8 +78,9 @@ export default function ProductDetailClient({
   const [selectedSize, setSelectedSize] = useState<number | null>(null);
   const [sizeError, setSizeError] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const sizePicker = useRef<HTMLDivElement>(null);
 
-  const { addItem, items } = useCartStore();
+  const { addItem, items, isOpen, openCart } = useCartStore();
   const currency = useCurrencyStore((s) => s.currency);
   const { sale } = useSeasonalSale();
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
@@ -107,11 +93,16 @@ export default function ProductDetailClient({
   const cartQuantity = items.filter(i => i._id === product._id).reduce((sum, item) => sum + item.quantity, 0);
   const hasUnsizedRing = isRingCategory(product.category) && items.some(i => i._id === product._id && i.ringSize === undefined);
   const atMaxQty = !hasUnsizedRing && cartQuantity >= (product.stockQuantity ?? 1);
+  const unavailable = !product.inStock || product.stockQuantity <= 0 || !product.price;
+  const needsSize = isRingCategory(product.category) && !selectedSize;
 
   const handleAddToCart = () => {
-    if (atMaxQty) return;
-    if (isRingCategory(product.category) && !selectedSize) {
+    if (unavailable) return;
+    if (atMaxQty) return openCart();
+    if (needsSize) {
       setSizeError(true);
+      sizePicker.current?.focus({ preventScroll: true });
+      sizePicker.current?.scrollIntoView({ block: 'center' });
       return;
     }
     setSizeError(false);
@@ -131,39 +122,27 @@ export default function ProductDetailClient({
     setTimeout(() => setAddedToCart(false), 2000);
   };
 
+  const details = productDetails(product);
+  const purchaseButton = (
+    <motion.button
+      type="button"
+      onClick={handleAddToCart}
+      whileTap={unavailable ? {} : { scale: 0.97 }}
+      disabled={unavailable}
+      className={`w-full min-h-11 rounded-sm text-sm font-semibold uppercase ${
+        unavailable ? 'bg-cream-dark text-charcoal-muted' : 'btn-gold'
+      }`}
+      style={{ paddingInline: '0.5rem', letterSpacing: 0 }}
+    >
+      {unavailable ? 'Unavailable' : atMaxQty ? 'View Bag' : needsSize ? 'Choose Size' : addedToCart ? 'Added to Bag' : 'Add to Bag'}
+    </motion.button>
+  );
   const specs = [
     { label: 'SKU', value: product.sku },
     { label: 'Silver Purity', value: '92.5% Sterling Silver' },
-    { label: 'Silver Weight', value: `${product.silverWeight}g` },
-    ...(product.grossWeight && product.grossWeight > 0
-      ? [{ label: 'Gross Weight', value: `${product.grossWeight}g` }]
-      : []),
-    ...(product.mainStoneType && product.mainStoneType !== 'None'
-      ? [{ label: 'Main Stone', value: product.mainStoneType }]
-      : []),
-    ...(product.secondaryStoneType
-      ? [{ label: 'Secondary Stone', value: product.secondaryStoneType }]
-      : []),
-    ...(product.diamondWeight && Number(product.diamondWeight) > 0
-      ? [{ label: 'Diamond Weight', value: `${product.diamondWeight} ct` }]
-      : []),
-    ...(product.csWeight && product.csWeight > 0 && product.csWeight <= 500
-      && (product.mainStoneType !== 'None' || !!product.secondaryStoneType)
-      ? [{ label: 'Colored Stone Wt (ct)', value: `${product.csWeight} ct` }]
-      : []),
-    ...(product.diamondColorClarity
-      ? [{ label: 'Color & Clarity', value: product.diamondColorClarity }]
-      : []),
+    ...details.specs,
     { label: 'Category', value: product.category },
     ...(product.barcode ? [{ label: 'Barcode', value: product.barcode }] : []),
-  ];
-  const trustItems = [
-    ...(product.sku ? [{ text: `SKU ${product.sku}` }] : []),
-    ...(product.silverWeight > 0 ? [{ text: `${product.silverWeight}g silver weight listed` }] : []),
-    ...(product.mainStoneType && product.mainStoneType !== 'None'
-      ? [{ text: `${product.mainStoneType} stone details listed` }]
-      : []),
-    ...(product.barcode ? [{ text: `Barcode ${product.barcode}` }] : []),
   ];
 
   return (
@@ -178,9 +157,9 @@ export default function ProductDetailClient({
           <span className="text-charcoal">{product.name || product.category}</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-6">
           {/* Image Gallery */}
-          <AnimatedSection>
+          <div className="min-w-0">
             <div className="space-y-4">
               <div className="aspect-square bg-gradient-to-br from-cream-dark to-cream rounded overflow-hidden relative border border-cream-dark shadow-inner">
                 {product.images && product.images.length > 0 ? (
@@ -188,11 +167,12 @@ export default function ProductDetailClient({
                     key={product.images[selectedImageIndex]}
                     src={product.images[selectedImageIndex]}
                     loader={catalogImageLoader}
-                    alt={`${product.mainStoneType !== 'None' ? product.mainStoneType + ' ' : ''}${product.name} in 92.5 Sterling Silver — Surya Jewellers Jaipur`}
+                    alt={`${product.name} in 92.5 Sterling Silver — Surya Jewellers Jaipur`}
                     fill
                     className="object-cover transition-transform duration-700 hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    priority
+                    sizes="(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 56px), calc(100vw - 32px)"
+                    loading="eager"
+                    fetchPriority="high"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
@@ -243,12 +223,12 @@ export default function ProductDetailClient({
                 </div>
               )}
             </div>
-          </AnimatedSection>
+          </div>
 
           {/* Product Details */}
-          <AnimatedSection delay={0.2}>
+          <div className="min-w-0">
             <div className="space-y-6">
-              <span className="text-gold text-xs tracking-[0.3em] uppercase">
+              <span className="text-gold-ink text-xs tracking-[0.3em] uppercase">
                 {product.category}
               </span>
 
@@ -311,12 +291,12 @@ export default function ProductDetailClient({
 
               {/* Ring Size Selector — shown for all Ring/Rings category products */}
               {isRingCategory(product.category) && (
-                <div>
+                <div ref={sizePicker} tabIndex={-1} role="group" aria-label="Ring size (India)">
                   <p
                     className="mb-3"
                     style={{
                       fontFamily: 'var(--font-cinzel), serif',
-                      color: '#c9a84c',
+                      color: 'var(--gold-ink)',
                       fontSize: '0.7rem',
                       letterSpacing: '3px',
                       textTransform: 'uppercase',
@@ -339,7 +319,7 @@ export default function ProductDetailClient({
                           fontWeight: 500,
                           border: '1.5px solid #c9a84c',
                           backgroundColor: selectedSize === size ? '#c9a84c' : 'transparent',
-                          color: selectedSize === size ? '#111' : '#c9a84c',
+                          color: selectedSize === size ? '#111' : 'var(--gold-ink)',
                           cursor: 'pointer',
                           transition: 'all 0.18s',
                           boxShadow: selectedSize === size ? '0 0 8px rgba(201,168,76,0.45)' : 'none',
@@ -365,29 +345,31 @@ export default function ProductDetailClient({
                     type="button"
                     onClick={() => setShowSizeGuide(true)}
                     className="mt-2 text-xs hover:underline transition-all"
-                    style={{ color: '#a08040' }}
+                    style={{ color: 'var(--gold-ink)' }}
                   >
                     Not sure of your size? View Size Guide
                   </button>
                   {sizeError && (
-                    <p className="mt-2 text-xs font-medium" style={{ color: '#c9a84c' }}>
+                    <p role="alert" className="mt-2 text-xs font-medium text-gold-ink">
                       ⚠ Please select a ring size to continue
                     </p>
                   )}
                 </div>
               )}
 
+              <ShippingOffer />
+              <div className="hidden md:block">{purchaseButton}</div>
               <div className="text-sm text-charcoal-muted leading-relaxed space-y-3">
-                {generateDescription(product).split('\n\n').map((para, i) => (
+                {details.description.split('\n\n').map((para, i) => (
                   <p key={i}>{para}</p>
                 ))}
               </div>
 
               {/* Specifications Table */}
               <div className="bg-cream rounded p-6">
-                <h3 className="text-xs tracking-[0.2em] uppercase text-charcoal-muted mb-4 font-semibold">
+                <h2 className="text-xs tracking-[0.2em] uppercase text-charcoal-muted mb-4 font-semibold">
                   Specifications
-                </h3>
+                </h2>
                 <div className="space-y-3">
                   {specs.map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between text-sm">
@@ -398,41 +380,26 @@ export default function ProductDetailClient({
                 </div>
               </div>
 
-              {/* Add to Cart */}
-              <ShippingOffer />
-              <motion.button
-                onClick={handleAddToCart}
-                whileTap={atMaxQty ? {} : { scale: 0.97 }}
-                disabled={atMaxQty}
-                className={`w-full py-4 text-center font-semibold tracking-[0.15em] uppercase text-sm transition-all duration-300 ${
-                  atMaxQty
-                    ? 'bg-charcoal/10 text-charcoal/40 cursor-not-allowed'
-                    : addedToCart
-                    ? 'bg-green-600 text-white'
-                    : 'btn-gold'
-                }`}
-              >
-                {atMaxQty ? '✓ In Your Bag' : addedToCart ? '✓ Added to Bag' : 'Add to Bag'}
-              </motion.button>
-              {trustItems.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  {trustItems.map((item) => (
-                    <div key={item.text} className="flex items-center gap-2 text-xs text-charcoal-muted">
-                      <span className="text-gold">+</span>
-                      {item.text}
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
-          </AnimatedSection>
+          </div>
         </div>
+
+        {!isOpen && !showSizeGuide && (
+          <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)] items-center gap-3 border-t border-cream-dark bg-white px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-3px_12px_rgba(0,0,0,0.06)] md:hidden">
+            <div className="min-w-0 text-charcoal">
+              <p className="truncate text-xs text-charcoal-muted">{product.name}</p>
+              <p className="text-sm font-semibold break-words">{product.price ? formatPrice(salePrice ?? product.price, currency) : 'Contact for price'}</p>
+              {selectedSize && !atMaxQty && <p className="text-xs text-charcoal-muted">Size {selectedSize} (India)</p>}
+            </div>
+            {purchaseButton}
+          </div>
+        )}
 
         {/* You may also like */}
         {relatedProducts.length > 0 && (
           <section className="mt-20 pt-16 border-t border-cream-dark">
             <div className="text-center mb-10">
-              <span className="text-gold text-xs tracking-[0.4em] uppercase">From Our Collection</span>
+              <span className="text-gold-ink text-xs tracking-[0.4em] uppercase">From Our Collection</span>
               <h2 className="font-serif text-2xl sm:text-3xl mt-3 text-charcoal">You May Also Like</h2>
               <div className="h-[1px] w-16 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-4" />
             </div>
@@ -445,7 +412,7 @@ export default function ProductDetailClient({
                       <Image
                         src={rp.images[0]}
                         loader={catalogImageLoader}
-                        alt={`${rp.mainStoneType !== 'None' ? rp.mainStoneType + ' ' : ''}${rp.name} — 92.5 Sterling Silver`}
+                        alt={`${rp.name} — 92.5 Sterling Silver`}
                         fill
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                         sizes="(max-width: 640px) 100vw, 33vw"

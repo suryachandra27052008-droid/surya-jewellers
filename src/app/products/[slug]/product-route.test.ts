@@ -10,6 +10,16 @@ import ProductPage, { generateMetadata } from './page';
 describe('product route missing-page handling', () => {
   beforeEach(() => { fetchProducts.mockReset(); });
 
+  it('does not turn unclassified carats into diamond weight on legacy products', async () => {
+    fetchProducts.mockResolvedValueOnce([{
+      _id: 'ring', name: 'Emerald Ring', slug: 'ring', price: 12999, mainStoneType: 'Emerald',
+      csWeight: 1.66, totalCaratWeight: 0.35,
+    }]).mockResolvedValueOnce(null);
+    const result = await ProductPage({ params: Promise.resolve({ slug: 'ring' }) });
+    const detail = result.props.children.find((child: { props: { product?: unknown } }) => child.props.product);
+    expect(detail.props.product).toMatchObject({ csWeight: 1.66, diamondWeight: 0, price: 12999 });
+  });
+
   it('uses a real not-found response for missing product metadata', async () => {
     fetchProducts.mockResolvedValue([]);
     await expect(generateMetadata({ params: Promise.resolve({ slug: 'missing' }) }))

@@ -226,7 +226,7 @@ export default function SignInPage() {
         </div>
 
         {/* OAuth buttons */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3">
           <button
             onClick={() => handleOAuth('oauth_google')}
             disabled={oauthLoading !== null || !isLoaded}
@@ -239,6 +239,7 @@ export default function SignInPage() {
             )}
             Google
           </button>
+          {process.env.NEXT_PUBLIC_FACEBOOK_LOGIN_ENABLED === 'true' && (
           <button
             onClick={() => handleOAuth('oauth_facebook')}
             disabled={oauthLoading !== null || !isLoaded}
@@ -251,6 +252,7 @@ export default function SignInPage() {
             )}
             Facebook
           </button>
+          )}
         </div>
 
         {/* Sign up link */}

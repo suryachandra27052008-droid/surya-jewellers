@@ -29,14 +29,23 @@ export default function FeaturedCollections() {
           {collections.map((collection) => (
             <Link key={collection.name} href={collection.href} className="group cursor-pointer">
               <div className="aspect-[4/5] relative overflow-hidden rounded-sm">
-                <Image
-                  src={collection.image}
-                  alt={collection.name}
-                  fill
-                  unoptimized
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  loading="lazy"
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    sizes="(min-width: 1312px) 411px, (min-width: 1024px) calc((100vw - 80px) / 3), (min-width: 640px) calc(50vw - 28px), calc(50vw - 24px)"
+                    srcSet={[240, 416, 640, 832].map(width =>
+                      `${collection.image.replace('.webp', `-${width}.webp`)} ${width}w`
+                    ).join(', ')}
+                  />
+                  <Image
+                    src={collection.image}
+                    alt={collection.name}
+                    fill
+                    unoptimized
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </picture>
                 <div className="absolute inset-0 bg-black/25 transition-colors duration-300 group-hover:bg-black/10" />
                 <div className="absolute inset-0 flex items-end justify-center pb-5">
                   <p
