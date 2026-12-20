@@ -75,14 +75,14 @@ function findProduct(products: ProductDoc[], slug: string): ProductDoc | undefin
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const product = findProduct(await getProducts(), slug);
-  if (!product || Number(product.price) < 1000) {
+  if (!product || !Number.isFinite(product.price) || Number(product.price) < 1000) {
     notFound();
   }
   const canonicalSlug = getProductCanonicalSlug(product);
   const displayName = getProductDisplayName(product);
   const title = getProductSeoTitle(product);
   const description = getProductMetaDescription(product);
-  const image = product.images?.[0];
+  const image = product.images?.find(Boolean);
   return {
     title: { absolute: title },
     description,
@@ -93,6 +93,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `${SITE_URL}/products/${canonicalSlug}`,
       type: 'website',
       images: image ? [{ url: image, alt: displayName }] : undefined,
+    },
+    twitter: {
+      card: image ? 'summary_large_image' : 'summary',
+      title, description, images: image ? [image] : [],
     },
   };
 }
@@ -130,7 +134,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   ]);
   const raw = findProduct(products, slug);
 
-  if (!raw || Number(raw.price) < 1000) {
+  if (!raw || !Number.isFinite(raw.price) || Number(raw.price) < 1000) {
     notFound();
   }
 
@@ -148,7 +152,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     description: correctSpelling(raw.description || ''),
     inStock: raw.inStock ?? true,
     stockQuantity: raw.stockQuantity ?? 1,
-    images: raw.images || [],
+    images: raw.images?.filter(Boolean) || [],
     secondaryStoneType: correctSpelling(raw.secondaryStoneType || ''),
     csWeight: Number(raw.csWeight) || 0,
     diamondWeight: Number(raw.diamondWeight) || 0,
@@ -159,16 +163,21 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': `${SITE_URL}/products/${product.slug}#product`,
+    url: `${SITE_URL}/products/${product.slug}`,
     name: product.name,
     description: getProductMetaDescription(raw),
-    image: product.images[0] ?? 'https://www.suryajewellers.com/logo_sj.png',
-    sku: product.sku,
+    image: product.images.length ? product.images : undefined,
+    sku: product.sku || undefined,
     brand: {
       '@type': 'Brand',
       name: 'Surya Jewellers',
     },
     material: '92.5 Sterling Silver',
-    category: product.category,
+    category: raw.category || undefined,
+    weight: product.grossWeight && product.grossWeight > 0
+      ? { '@type': 'QuantitativeValue', value: product.grossWeight, unitCode: 'GRM' }
+      : undefined,
     offers: {
       '@type': 'Offer',
       url: `${SITE_URL}/products/${product.slug}`,
@@ -180,6 +189,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       itemCondition: 'https://schema.org/NewCondition',
       seller: {
         '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
         name: 'Surya Jewellers',
       },
     },
@@ -227,11 +237,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
       <ProductDetailClient key={product._id} product={product} relatedProducts={relatedProducts} />
     </>

@@ -3,32 +3,32 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { client } from '@/lib/sanity/client';
 import ProductsClient, { type InitialProduct } from './ProductsClient';
-import { getProductCanonicalSlug, SITE_URL } from '@/lib/seo/product';
+import { SITE_URL } from '@/lib/seo/product';
+import { notFound } from 'next/navigation';
+import { collectionPageHref, COLLECTION_PAGE_SIZE, COLLECTION_PRICE_MAX, readCollectionState } from '@/lib/collection-state';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Collections — 92.5 Sterling Silver | Surya Jewellers' },
-  description:
-    'Handcrafted 92.5 sterling silver jewellery from Surya Jewellers, Jaipur. Rings, necklaces, earrings & pendants with natural diamonds and gemstones.',
-  alternates: {
-    canonical: `${SITE_URL}/products`,
-  },
-};
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-async function getProductListItems() {
-  try {
-    const products = await client.fetch<{ _id: string; name?: string; slug?: string; mainStoneType?: string; category?: string; sku?: string }[]>(
-      `*[_type == "product" && defined(slug.current) && price >= 1000]{ _id, name, "slug": slug.current, mainStoneType, "category": category->name, sku }`,
-      {},
-      { next: { revalidate: 300 } }
-    );
-    return products.map((p, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      url: `${SITE_URL}/products/${getProductCanonicalSlug(p)}`,
-    }));
-  } catch {
-    return [];
-  }
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const query = await searchParams;
+  const state = readCollectionState({ get(key) {
+    const value = query[key];
+    return (Array.isArray(value) ? value[0] : value) ?? null;
+  } });
+  const filtered = state.q || state.stone !== 'All' || state.category !== 'All' ||
+    state.min > 0 || state.max < COLLECTION_PRICE_MAX || state.sort !== 'featured';
+  const page = filtered ? 1 : state.page;
+  const url = SITE_URL + collectionPageHref(page);
+  const title = `925 Sterling Silver Jewellery${page > 1 ? ' | Page ' + page : ' Collections'} | Surya Jewellers`;
+  const description = 'Shop handcrafted 925 sterling silver jewellery from Jaipur. Browse gemstone rings, earrings, bracelets, pendants, necklaces, studs and brooches.';
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    ...(filtered && { robots: { index: false, follow: true } }),
+    openGraph: { title, description, url, type: 'website', images: ['/opengraph-image'] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/opengraph-image'] },
+  };
 }
 
 // Fetch the full product list server-side so the initial HTML includes real
@@ -36,7 +36,7 @@ async function getProductListItems() {
 async function getInitialProducts(): Promise<InitialProduct[]> {
   try {
     return await client.withConfig({ useCdn: false }).fetch<InitialProduct[]>(
-      `*[_type == "product" && inStock != false && price >= 1000] | order(_createdAt desc) {
+      `*[_type == "product" && inStock != false && price >= 1000] | order(_createdAt desc, _id asc) {
         _id, name,
         "slug": slug.current,
         sku, price,
@@ -93,31 +93,19 @@ function ProductsGridSkeleton() {
   );
 }
 
-export default async function ProductsPage() {
-  // Render URL-selected products on the server instead of a useSearchParams CSR shell.
+export default async function ProductsPage({ searchParams }: Props) {
   await connection();
-  const [initialProducts, itemListElements] = await Promise.all([
-    getInitialProducts(),
-    getProductListItems(),
-  ]);
-
-  const itemListSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: 'Surya Jewellers — 92.5 Sterling Silver Jewellery Collections',
-    description: 'Handcrafted 92.5 sterling silver jewellery with natural gemstones. Made in Jaipur, India.',
-    url: `${SITE_URL}/products`,
-    numberOfItems: itemListElements.length,
-    itemListElement: itemListElements,
-  };
+  const [initialProducts, query] = await Promise.all([getInitialProducts(), searchParams]);
+  if (query.page !== undefined) {
+    const total = initialProducts.filter(p => p.price <= COLLECTION_PRICE_MAX).length;
+    if (typeof query.page !== 'string' || !/^[1-9]\d{0,3}$/.test(query.page) ||
+        (initialProducts.length > 0 && (Number(query.page) - 1) * COLLECTION_PAGE_SIZE >= total)) {
+      notFound();
+    }
+  }
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
-      />
-
       {/* Page title */}
       <div className="pt-5 sm:pt-6 pb-0">
         <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
@@ -128,8 +116,7 @@ export default async function ProductsPage() {
             </h1>
             <p className="text-charcoal-muted text-sm mt-4 max-w-2xl mx-auto leading-relaxed">
               Discover Surya Jewellers&rsquo; complete range of handcrafted <strong>92.5 sterling silver jewellery</strong> made in
-              Jaipur, India. Every piece is set with certified natural gemstones — diamonds, rubies,
-              emeralds, sapphires, and more — and comes with a Certificate of Authenticity.
+              Jaipur, India. Explore rings, earrings, necklaces, pendants, bracelets, studs and brooches by gemstone and price.
             </p>
           </div>
         </div>

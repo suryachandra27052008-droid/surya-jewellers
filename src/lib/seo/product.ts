@@ -1,9 +1,14 @@
+import { productDetails } from '@/lib/product-details';
+
 export type ProductSeoInput = {
   _id?: string;
   name?: string;
   slug?: string | { current?: string };
   sku?: string | number;
   mainStoneType?: string;
+  secondaryStoneType?: string;
+  grossWeight?: number;
+  silverWeight?: number;
   category?: string;
   description?: string;
 };
@@ -88,7 +93,7 @@ function truncateDescription(text: string, maxLength = 158) {
 
   const truncated = clean.slice(0, maxLength - 1);
   const lastSpace = truncated.lastIndexOf(' ');
-  return `${truncated.slice(0, lastSpace > 120 ? lastSpace : maxLength - 1).trim()}.`;
+  return `${truncated.slice(0, lastSpace > 120 ? lastSpace : maxLength - 1).replace(/[\s.,;:|!?-]+$/, '')}.`;
 }
 
 const TITLE_CASE_MINORS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'to']);
@@ -124,15 +129,15 @@ export function getProductSeoTitle(product: ProductSeoInput) {
 }
 
 export function getProductMetaDescription(product: ProductSeoInput) {
-  if (product.description && correctSpelling(product.description).length > 80) {
+  if (product.description?.trim()) {
     return truncateDescription(product.description);
   }
 
   const name = getProductDisplayName(product);
   const sku = getSku(product);
-  return truncateDescription(
-    `Shop ${name} in hallmarked 92.5 sterling silver from Surya Jewellers Jaipur${sku ? `, SKU ${sku}` : ''}.`
-  );
+  const { description } = productDetails({ ...product, name });
+  const full = `${description} Surya Jewellers, Jaipur${sku ? ' | ' + sku : ''}.`;
+  return truncateDescription(full.length <= 158 ? full : description);
 }
 
 export function getProductImageAlt(product: ProductSeoInput) {

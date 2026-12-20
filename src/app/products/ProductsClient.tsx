@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { collectionHref, readCollectionState, COLLECTION_PRICE_MIN, COLLECTION_PRICE_MAX, type CollectionState } from '@/lib/collection-state';
+import { collectionHref, collectionWindow, readCollectionState, COLLECTION_PAGE_SIZE, COLLECTION_PRICE_MIN, COLLECTION_PRICE_MAX, type CollectionState } from '@/lib/collection-state';
 import { isRingCategory } from '@/lib/ring-size';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -20,6 +20,7 @@ import {
   getProductCanonicalSlug,
   getProductDisplayName,
   getProductImageAlt,
+  SITE_URL,
   type ProductSeoInput,
 } from '@/lib/seo/product';
 
@@ -246,7 +247,7 @@ export default function ProductsClient({
   const priceRange = useMemo<[number, number]>(() => [collection.min, collection.max], [collection.min, collection.max]);
   const updateCollection = useCallback((patch: Partial<CollectionState>) => {
     const current = readCollectionState(new URLSearchParams(window.location.search));
-    const next = { ...current, count: 24, ...patch };
+    const next = { ...current, page: 1, count: COLLECTION_PAGE_SIZE, ...patch };
     window.history.replaceState(null, '', collectionHref(next));
   }, []);
   const setQuery = (q: string) => updateCollection({ q });
@@ -269,8 +270,10 @@ export default function ProductsClient({
   const wishlistItems = useWishlistStore((s) => s.items);
   const [preferredView, setPreferredView] = useState<'compact' | 'comfortable'>('compact');
   const gridView = collection.view || preferredView;
-  const returnTo = collectionHref({ ...collection, view: gridView });
-  const productHref = (slug: string) => `/products/${slug}?${new URLSearchParams({ returnTo })}`;
+  const returnTo = collectionHref(collection);
+  const productHref = (slug: string) => returnTo === '/products'
+    ? `/products/${slug}`
+    : `/products/${slug}?${new URLSearchParams({ returnTo })}`;
   const saveCollectionPosition = () => {
     try { sessionStorage.setItem(`surya-collection-scroll:${returnTo}`, String(window.scrollY)); } catch { /* Storage can be disabled. */ }
   };
@@ -296,7 +299,7 @@ export default function ProductsClient({
 
   const handleViewChange = useCallback((view: 'compact' | 'comfortable') => {
     const current = readCollectionState(new URLSearchParams(window.location.search));
-    updateCollection({ view, count: current.count });
+    updateCollection({ view, page: current.page, count: current.count });
     setPreferredView(view);
     localStorage.setItem('surya-grid-view', view);
   }, [updateCollection]);
@@ -392,10 +395,18 @@ export default function ProductsClient({
     return result;
   }, [selectedCategory, selectedStone, sortBy, priceRange, allProducts, query]);
 
-  const visibleProducts = useMemo(
-    () => filteredProducts.slice(0, visibleCount),
-    [filteredProducts, visibleCount]
-  );
+  const { start, end, previous, next } = collectionWindow(collection, filteredProducts.length);
+  const visibleProducts = useMemo(() => filteredProducts.slice(start, end), [filteredProducts, start, end]);
+  const itemList = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Surya Jewellers Collections',
+    numberOfItems: visibleProducts.length,
+    itemListElement: visibleProducts.map((product, i) => ({
+      '@type': 'ListItem', position: i + 1, name: product.displayName,
+      url: `${SITE_URL}/products/${product.slug.current}`,
+    })),
+  }), [visibleProducts]);
 
   const rankedSuggestions = useMemo(() => query.trim().length < 2 ? [] : filteredProducts
     .map(product => ({ product, score: productSearchScore(product, query) ?? 0 }))
@@ -610,6 +621,10 @@ export default function ProductsClient({
 
   return (
     <div className="pb-20">
+      {visibleProducts.length > 0 && (
+        <script type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, '\\u003c') }} />
+      )}
       <div className="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
 
         <ProductSearch query={query} onChange={setQuery} onSubmit={() => updateCollection({ q: query.trim() })}
@@ -951,16 +966,24 @@ export default function ProductsClient({
               </div>
             )}
 
-            {!loading && visibleProducts.length < filteredProducts.length && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => updateCollection({ count: visibleCount + 24 })}
-                  className="border border-charcoal/30 px-8 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-charcoal transition-colors hover:border-gold hover:text-[#7a6219]"
-                >
-                  Load more pieces
-                </button>
-              </div>
+            {!loading && (previous || next) && (
+              <nav aria-label="Collection pages" className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                {previous && <Link rel="prev" prefetch={false} href={previous} className="text-sm underline underline-offset-4">Previous page</Link>}
+                {next && (
+                  <a
+                    href={next} rel="next"
+                    onClick={(event) => {
+                      // Normal clicks append; opening the link directly loads just the next page.
+                      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      updateCollection({ page: collection.page, count: visibleCount + COLLECTION_PAGE_SIZE });
+                    }}
+                    className="border border-charcoal/30 px-8 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-charcoal transition-colors hover:border-gold hover:text-[#7a6219]"
+                  >
+                    Load more pieces
+                  </a>
+                )}
+              </nav>
             )}
           </div>
         </div>

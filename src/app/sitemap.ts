@@ -6,68 +6,56 @@ import { getProductCanonicalSlug, SITE_URL } from '@/lib/seo/product';
 const BASE_URL = SITE_URL;
 export const revalidate = 3600;
 
-function parseBlogDate(date: string): Date {
-  if (date === 'Pinned' || !date) return new Date('2025-01-01');
-  const d = new Date(date);
-  return isNaN(d.getTime()) ? new Date('2025-01-01') : d;
-}
-
-async function getProducts(): Promise<{ slug: string; updatedAt: Date }[]> {
-  try {
-    const products = await client.fetch<{
-      _id: string;
-      name?: string;
-      slug?: string;
-      mainStoneType?: string;
-      category?: string;
-      sku?: string;
-      _updatedAt?: string;
-    }[]>(
-      `*[_type == "product" && defined(slug.current) && price >= 1000]{ _id, name, "slug": slug.current, mainStoneType, "category": category->name, sku, _updatedAt }`
-    );
-    return products.map((p) => ({
-      slug: getProductCanonicalSlug(p),
-      updatedAt: p._updatedAt ? new Date(p._updatedAt) : new Date('2025-01-01'),
-    }));
-  } catch {
-    return [];
-  }
-}
+type SitemapProduct = {
+  _id: string;
+  name?: string;
+  slug?: string;
+  mainStoneType?: string;
+  category?: string;
+  sku?: string;
+  _updatedAt?: string;
+  images?: (string | null)[];
+};
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getProducts();
+  // Let Next keep the last successful sitemap if Sanity fails during revalidation.
+  const products = await client.fetch<SitemapProduct[]>(
+    `*[_type == "product" && price >= 1000]{
+      _id, name, "slug": slug.current, mainStoneType, "category": category->name, sku, _updatedAt,
+      "images": images[].asset->url
+    }`,
+    {},
+    { next: { revalidate: 3600, tags: ['product-catalog'] } }
+  );
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: BASE_URL, lastModified: new Date('2026-04-18') },
-    { url: `${BASE_URL}/products`, lastModified: new Date('2026-04-18') },
-    { url: `${BASE_URL}/about`, lastModified: new Date('2025-06-01') },
-    { url: `${BASE_URL}/blog`, lastModified: new Date('2025-03-01') },
-    { url: `${BASE_URL}/contact`, lastModified: new Date('2025-01-01') },
-    { url: `${BASE_URL}/faqs`, lastModified: new Date('2026-04-29') },
-    { url: `${BASE_URL}/wholesale`, lastModified: new Date('2025-01-01') },
-    { url: `${BASE_URL}/shipping`, lastModified: new Date('2026-10-27') },
-    { url: `${BASE_URL}/terms`, lastModified: new Date('2026-10-27') },
-    { url: `${BASE_URL}/privacy`, lastModified: new Date('2026-07-23') },
-    { url: `${BASE_URL}/jaipur-jewellery`, lastModified: new Date('2026-04-18') },
-    { url: `${BASE_URL}/silver-rings-jaipur`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/925-silver-rings`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/emerald-silver-rings`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/ruby-silver-earrings`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/silver-necklaces-jaipur`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/silver-bracelets-jaipur`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/silver-pendants-jaipur`, lastModified: new Date('2026-04-26') },
-    { url: `${BASE_URL}/wholesale-silver-jewellery-jaipur`, lastModified: new Date('2026-04-26') },
-  ];
+  const staticRoutes = [
+    BASE_URL,
+    `${BASE_URL}/products`,
+    `${BASE_URL}/about`,
+    `${BASE_URL}/blog`,
+    `${BASE_URL}/contact`,
+    `${BASE_URL}/faqs`,
+    `${BASE_URL}/wholesale`,
+    `${BASE_URL}/shipping`,
+    `${BASE_URL}/terms`,
+    `${BASE_URL}/privacy`,
+    `${BASE_URL}/jaipur-jewellery`,
+    `${BASE_URL}/silver-rings-jaipur`,
+    `${BASE_URL}/925-silver-rings`,
+    `${BASE_URL}/emerald-silver-rings`,
+    `${BASE_URL}/ruby-silver-earrings`,
+    `${BASE_URL}/silver-necklaces-jaipur`,
+    `${BASE_URL}/silver-bracelets-jaipur`,
+    `${BASE_URL}/silver-pendants-jaipur`,
+    `${BASE_URL}/wholesale-silver-jewellery-jaipur`,
+  ].map(url => ({ url }));
 
-  const productRoutes: MetadataRoute.Sitemap = products.map(({ slug, updatedAt }) => ({
-    url: `${BASE_URL}/products/${slug}`,
-    lastModified: updatedAt,
+  const productRoutes: MetadataRoute.Sitemap = products.map(product => ({
+    url: `${BASE_URL}/products/${getProductCanonicalSlug(product)}`,
+    lastModified: product._updatedAt || undefined,
+    images: [...new Set(product.images?.filter((image): image is string => !!image))],
   }));
-
-  const blogRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${BASE_URL}/blog/${post.slug}`,
-    lastModified: parseBlogDate(post.date),
-  }));
+  const blogRoutes = posts.map(post => ({ url: `${BASE_URL}/blog/${post.slug}` }));
 
   const all = [...staticRoutes, ...productRoutes, ...blogRoutes];
   const seen = new Set<string>();
