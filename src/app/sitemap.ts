@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { client } from '@/lib/sanity/client';
 import { posts } from '@/app/blog/data';
+import { collections } from '@/lib/seo/collections';
 import { getProductCanonicalSlug, SITE_URL } from '@/lib/seo/product';
 
 const BASE_URL = SITE_URL;
@@ -31,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     BASE_URL,
     `${BASE_URL}/products`,
+    ...collections.map(({ slug }) => `${BASE_URL}/shop/${slug}`),
     `${BASE_URL}/about`,
     `${BASE_URL}/blog`,
     `${BASE_URL}/contact`,

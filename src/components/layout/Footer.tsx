@@ -8,6 +8,8 @@ const LINKS_COL1 = [
   { href: '/about', label: 'About Us' },
   { href: '/products', label: 'Collections' },
   { href: '/925-silver-rings', label: '925 Silver Rings' },
+  { href: '/shop/amethyst', label: 'Amethyst Jewellery' },
+  { href: '/shop/international', label: 'International Shopping' },
   { href: '/silver-rings-jaipur', label: 'Silver Rings Jaipur' },
   { href: '/silver-necklaces-jaipur', label: 'Silver Necklaces' },
 ];
@@ -30,6 +32,7 @@ const MOBILE_LINKS = [
   { href: '/silver-rings-jaipur', label: 'Rings' },
   { href: '/silver-necklaces-jaipur', label: 'Necklaces' },
   { href: '/silver-bracelets-jaipur', label: 'Bracelets' },
+  { href: '/shop/international', label: 'International Shopping' },
   { href: '/contact', label: 'Contact' },
 ];
 

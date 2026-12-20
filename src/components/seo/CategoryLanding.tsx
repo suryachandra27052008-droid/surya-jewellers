@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import CategoryProductCard from './CategoryProductCard';
+import { collections } from '@/lib/seo/collections';
 
 export interface LandingProduct {
   _id: string;
@@ -29,6 +30,7 @@ const CATEGORY_LINKS = [
   { href: '/silver-pendants-jaipur', label: 'Silver Pendants' },
   { href: '/ruby-silver-earrings', label: 'Ruby Earrings' },
   { href: '/emerald-silver-rings', label: 'Emerald Rings' },
+  ...collections.map(({ slug, stone }) => ({ href: '/shop/' + slug, label: stone || 'International Shopping' })),
 ];
 
 const MORE_LINKS = [

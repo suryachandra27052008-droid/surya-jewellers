@@ -8,6 +8,7 @@ import { catalogImageLoader } from '@/lib/sanity/catalog-image-loader';
 import { Heart } from 'lucide-react';
 import { getSalePrice, useSeasonalSale } from '@/hooks/use-seasonal-sale';
 import { useCartStore } from '@/stores/cart-store';
+import { formatPrice, useCurrencyStore } from '@/stores/currency-store';
 import { useWishlistStore } from '@/stores/wishlist-store';
 import {
   getProductCanonicalSlug,
@@ -20,6 +21,7 @@ export default function CategoryProductCard({ p, priority = false }: { p: Landin
   const router = useRouter();
   const { addItem, items: cartItems } = useCartStore();
   const { sale } = useSeasonalSale();
+  const currency = useCurrencyStore(state => state.currency);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const wishlistItems = useWishlistStore((s) => s.items);
 
@@ -95,16 +97,16 @@ export default function CategoryProductCard({ p, priority = false }: { p: Landin
         <div className="mt-0.5 mb-2 min-h-[2rem]">
           {salePrice ? (
             <>
-              <p className="text-gold text-xs sm:text-sm font-semibold">
-                ₹{salePrice.toLocaleString('en-IN')}
+              <p className="text-gold-ink text-xs sm:text-sm font-semibold">
+                {formatPrice(salePrice, currency)}
               </p>
               <p className="text-[0.65rem] text-charcoal-muted line-through">
-                ₹{p.price.toLocaleString('en-IN')}
+                {formatPrice(p.price, currency)}
               </p>
             </>
           ) : (
-            <p className="text-gold text-xs sm:text-sm font-semibold">
-              ₹{p.price.toLocaleString('en-IN')}
+            <p className="text-gold-ink text-xs sm:text-sm font-semibold">
+              {formatPrice(p.price, currency)}
             </p>
           )}
         </div>
