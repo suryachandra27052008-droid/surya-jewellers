@@ -5,7 +5,7 @@ import { faqs, faqSchema } from '@/data/faqs';
 export const metadata: Metadata = {
   title: { absolute: 'FAQs | Surya Jewellers Jaipur' },
   description:
-    'Answers about Surya Jewellers 92.5 sterling silver jewellery, certificates, shipping, returns, showroom visits, wholesale, gemstones and care.',
+    'Answers about Surya Jewellers 92.5 sterling silver jewellery, certificates, shipping, exchanges, showroom visits, wholesale, gemstones and care.',
   alternates: {
     canonical: 'https://www.suryajewellers.com/faqs',
   },

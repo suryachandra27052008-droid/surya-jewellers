@@ -10,6 +10,8 @@ import {
   getProductDisplayName,
   getProductMetaDescription,
   getProductSeoTitle,
+  productListingTitle,
+  productListingDescription,
   SITE_URL,
 } from '@/lib/seo/product';
 
@@ -165,8 +167,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     '@type': 'Product',
     '@id': `${SITE_URL}/products/${product.slug}#product`,
     url: `${SITE_URL}/products/${product.slug}`,
-    name: product.name,
-    description: getProductMetaDescription(raw),
+    name: productListingTitle(raw),
+    description: productListingDescription(raw),
     image: product.images.length ? product.images : undefined,
     sku: product.sku || undefined,
     brand: {

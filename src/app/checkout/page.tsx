@@ -17,6 +17,7 @@ import ShippingOffer from '@/components/ui/ShippingOffer';
 import type { ActiveCoupon } from '@/lib/coupon';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import { COUNTRIES, countryCode, postalCodeError, postalCodeRequired } from '@/lib/countries';
+import { INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE } from '@/lib/exchanges';
 import { analyticsSession } from '@/lib/shopping-analytics';
 import { cartLineKey } from '@/lib/ring-size';
 import { cartPricesMatch } from '@/lib/cart-pricing';
@@ -543,7 +544,10 @@ export default function CheckoutPage() {
                     </span>
                   </div>
 
-                  {countryCode(form.country) && !isIndia && <p className="mb-4 text-xs leading-5 text-charcoal-muted">{INTERNATIONAL_CUSTOMS_NOTICE} <Link href="/shipping" className="text-gold underline">Shipping terms</Link></p>}
+                  {countryCode(form.country) && <div className="mb-4 space-y-2 text-xs leading-5 text-charcoal-muted">
+                    {!isIndia && <p>{INTERNATIONAL_CUSTOMS_NOTICE}</p>}
+                    <p>Change of mind: exchanges only within 7 days for eligible pieces. {isIndia ? INDIA_EXCHANGE : INTERNATIONAL_EXCHANGE} Statutory rights apply. <Link href="/shipping#exchanges" className="underline">Shipping and exchange terms</Link></p>
+                  </div>}
                   {countryCode(form.country) && (isIndia ? saleSettings?.domesticDeliveryEstimate : saleSettings?.internationalDeliveryEstimate) && <p className="mb-4 text-xs text-charcoal-muted">Estimated delivery: {isIndia ? saleSettings?.domesticDeliveryEstimate : saleSettings?.internationalDeliveryEstimate}</p>}
                   {formError && <p role="alert" className="mb-4 text-sm text-red-700">{formError}</p>}
                   <motion.button

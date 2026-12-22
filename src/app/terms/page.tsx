@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
 
 export const metadata: Metadata = {
   title: { absolute: 'Terms of Service | Surya Jewellers' },
-  description: 'Terms for purchases, payments, ring sizes, shipping, returns and use of the Surya Jewellers website, including statutory consumer rights.',
+  description: 'Terms for purchases, payments, ring sizes, shipping, exchanges and use of the Surya Jewellers website, including statutory consumer rights.',
   alternates: { canonical: 'https://www.suryajewellers.com/terms' },
 };
 
@@ -35,21 +36,21 @@ const sections = [
   {
     title: 'Shipping and International Orders',
     paragraphs: [
-      'Delivery options and charges are shown at checkout and in our Shipping & Returns policy. Delivery estimates are not a guarantee of arrival on a particular date unless we expressly agree otherwise. Contact us promptly about a late, missing or damaged delivery; your statutory delivery rights remain unaffected.',
+      'Delivery options and charges are shown at checkout and in our Shipping & Exchanges policy. Delivery estimates are not a guarantee of arrival on a particular date unless we expressly agree otherwise. Contact us promptly about a late, missing or damaged delivery; your statutory delivery rights remain unaffected.',
       `International shipping is not free unless expressly offered for your order. ${INTERNATIONAL_CUSTOMS_NOTICE} Please contact us before ordering if you need clarification about delivery to your country.`,
     ],
   },
   {
-    title: 'Cancellations, Returns and Refunds',
+    title: 'Cancellations, Exchanges and Refunds',
     paragraphs: [
-      'For a cancellation or return, contact us with your order reference and the relevant item details. Our published voluntary return policy currently offers a seven-day return window for eligible purchases and sets out condition requirements, exclusions and a five-to-seven-business-day processing estimate after receipt and inspection. Read Shipping & Returns before purchasing.',
-      'The voluntary-policy exclusions for bespoke or one-of-a-kind pieces do not remove remedies for faulty, damaged, incorrect or misdescribed goods, or any mandatory cancellation right. Return costs may only be charged where disclosed and permitted by applicable law. Statutory refund requirements take priority over voluntary-policy timelines.',
+      [EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE].join(' '),
+      CONSUMER_RIGHTS + ' Contact us with your order number and item details before sending a piece back. Return costs may only be charged where disclosed and permitted by applicable law.',
     ],
   },
   {
     title: 'International Consumer Rights',
     paragraphs: [
-      'Where EU consumer distance-selling law applies, consumers generally have 14 days after receiving goods to notify us of withdrawal without giving a reason, and a further 14 days to return them. Notify us by email or another clear statement identifying the order. A genuinely personalised or made-to-specification item may be exempt where the law allows; being one-of-a-kind alone is not such an exemption.',
+      'Where EU or UK consumer distance-selling law applies, consumers generally have 14 days after receiving goods to notify us of withdrawal without giving a reason, and a further 14 days to return them. Notify us by email or another clear statement identifying the order. A genuinely personalised or made-to-specification item may be exempt where the law allows; being one-of-a-kind alone is not such an exemption.',
       'Where that right applies, refunds include eligible standard outbound delivery charges and are due within 14 days of your withdrawal notice. We may withhold reimbursement until the goods are returned or evidence of return is supplied, where permitted. Any lawful deduction for diminished value must reflect handling beyond what is necessary to inspect the goods. Other mandatory rights in your country, including remedies for defective goods, are not limited by these terms.',
     ],
   },
@@ -76,9 +77,9 @@ export default function TermsPage() {
       <div className="mx-auto max-w-3xl">
         <p className="mb-4 text-xs uppercase tracking-[0.25em] text-gold">Surya Jewellers</p>
         <h1 className="font-serif text-4xl sm:text-5xl">Terms of Service</h1>
-        <p className="mt-5 text-sm leading-7 text-white/70">Effective for new orders from 28 October 2026.</p>
+        <p className="mt-5 text-sm leading-7 text-white/70">Updated 22 December 2026. The exchange policy applies to new orders from publication. Earlier orders keep the policy in effect at purchase.</p>
         <nav aria-label="Related policies" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gold">
-          <Link href="/shipping" className="py-2 underline underline-offset-4">Shipping &amp; Returns</Link>
+          <Link href="/shipping" className="py-2 underline underline-offset-4">Shipping &amp; Exchanges</Link>
           <Link href="/privacy" className="py-2 underline underline-offset-4">Privacy Policy</Link>
           <Link href="/blog/size-guide" className="py-2 underline underline-offset-4">Ring Size Guide</Link>
         </nav>

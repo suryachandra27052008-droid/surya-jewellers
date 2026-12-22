@@ -8,6 +8,7 @@ import { collections } from '@/lib/seo/collections';
 import { SITE_URL } from '@/lib/seo/product';
 import { SHOPPING_FILTER } from '@/lib/seo/shopping';
 import { INTERNATIONAL_CUSTOMS_NOTICE, INTERNATIONAL_SHIPPING_USD } from '@/lib/shipping';
+import { INTERNATIONAL_EXCHANGE } from '@/lib/exchanges';
 
 export const revalidate = 300;
 export const dynamicParams = false;
@@ -65,7 +66,7 @@ export default async function ShoppingPage({ params }: Props) {
         {!page.stone && <>
           <h2 className="font-serif text-2xl text-charcoal">International shipping and customs</h2>
           <p>Standard international shipping is US${INTERNATIONAL_SHIPPING_USD} per order before any qualifying shipping promotion. {INTERNATIONAL_CUSTOMS_NOTICE}</p>
-          <p>Check the <Link className="underline" href="/shipping">shipping and returns policy</Link> and
+          <p>{INTERNATIONAL_EXCHANGE} Check the <Link className="underline" href="/shipping">shipping and exchange policy</Link> and
             our <Link className="underline" href="/terms">terms for international purchases</Link> before ordering.</p>
         </>}
         <p><Link href="/blog/size-guide" className="underline">Size guide</Link> &middot; <Link className="underline" href="/contact">Ask about a piece</Link></p>

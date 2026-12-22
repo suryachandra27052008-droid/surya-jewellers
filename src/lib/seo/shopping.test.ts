@@ -26,4 +26,42 @@ describe('Google Shopping feed', () => {
     expect(() => shoppingFeed([{ ...ring, price: 19 }, { ...ring, price: 50 }, { ...ring, images: [] },
       { ...ring, inStock: false }, { ...ring, stockQuantity: 0 }], null)).toThrow(/No eligible/);
   });
+
+  it('distinguishes pieces without changing IDs, prices or creating duplicate stock', () => {
+    const item = { ...ring, category: 'Rings', grossWeight: 5.4, sku: 'RNG1', diamondWeight: 0.2 };
+    const xml = shoppingFeed([item, { ...item, sku: 'RNG2', slug: 'second', _id: 'r2' }], null);
+    expect(xml.match(/<item>/g)).toHaveLength(2);
+    expect(xml).toContain('925 Sterling Silver - 5.4 g - RNG1</g:title>');
+    expect(xml).toContain('5.4 g - RNG2</g:title>');
+    expect(xml).toContain('<g:id>r1</g:id>');
+    expect(xml).toContain('Indian ring sizes 5 to 20');
+    expect(xml).toContain('Diamond Weight: 0.2 ct');
+    expect(xml).toContain('<g:google_product_category>200</g:google_product_category>');
+    expect(xml).not.toContain('<g:color>');
+    expect(xml).not.toContain('<g:mpn>');
+  });
+
+  it('only exports verified identifiers and specific colours', () => {
+    const item = { ...ring, category: 'Studs', name: 'Blue Sapphire Stud', mainStoneType: 'Blue sapphire' };
+    const xml = shoppingFeed([{ ...item, gtin: '4006381333931', manufacturerPartNumber: 'A&B' }], null);
+    expect(xml).toContain('Blue Sapphire Stud Earrings in 925 Sterling Silver');
+    expect(xml).toContain('<g:color>Blue</g:color>');
+    expect(xml).toContain('<g:google_product_category>194</g:google_product_category>');
+    expect(xml).toContain('<g:gtin>4006381333931</g:gtin>');
+    expect(xml).toContain('<g:mpn>A&amp;B</g:mpn>');
+    expect(xml).not.toContain('ring sizes');
+    expect(shoppingFeed([{ ...item, gtin: '4006381333932' }], null)).not.toContain('<g:gtin>');
+    expect(shoppingFeed([{ ...item, grossWeight: 2, csWeight: 40 }], null)).not.toContain('40 ct');
+  });
+
+  it('uses checkout shipping in INR per destination including promotions', () => {
+    const xml = shoppingFeed([ring], null);
+    for (const country of ['US', 'CA', 'IT', 'AU', 'AE']) {
+      expect(xml).toContain(`<g:country>${country}</g:country><g:price>2500.00 INR</g:price>`);
+    }
+    expect(xml).not.toContain('<g:country>GB');
+    const promo = shoppingFeed([ring], { shippingPromotionEnabled: true, shippingPromotionStartDate: '2020-01-01',
+      shippingPromotionEndDate: '2099-01-01', shippingPromotionMinOrder: 1500 });
+    expect(promo.match(/<g:price>0.00 INR/g)).toHaveLength(6);
+  });
 });

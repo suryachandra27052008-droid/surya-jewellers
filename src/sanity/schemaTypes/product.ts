@@ -104,6 +104,27 @@ export const product = defineType({
       description: 'All gemstones present in this piece',
     }),
     defineField({
+      name: 'stoneColour',
+      title: 'Verified gemstone colour',
+      type: 'string',
+      description: 'Actual colour of this piece. Separate additional colours with / (up to three).',
+      validation: Rule => Rule.max(100),
+    }),
+    defineField({
+      name: 'manufacturerPartNumber',
+      title: 'Manufacturer part number (MPN)',
+      description: 'Only if assigned by the manufacturer. Do not enter an internal inventory code.',
+      type: 'string',
+      validation: Rule => Rule.max(70),
+    }),
+    defineField({
+      name: 'gtin',
+      title: 'Verified GS1 GTIN',
+      description: 'Only enter an official GTIN assigned to this item. Leave blank otherwise.',
+      type: 'string',
+      validation: Rule => Rule.regex(/^(?:\d{8}|\d{12,14})$/),
+    }),
+    defineField({
       name: 'barcode',
       title: 'Barcode',
       type: 'string',

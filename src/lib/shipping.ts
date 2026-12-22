@@ -6,7 +6,7 @@ export const STANDARD_SHIPPING_FEE = 150;
 export const FREE_SHIPPING_THRESHOLD = 2000;
 export const INTERNATIONAL_SHIPPING_USD = 30;
 export const INTERNATIONAL_SHIPPING_FEE = INTERNATIONAL_SHIPPING_USD / CURRENCIES.USD.rate;
-export const INTERNATIONAL_CUSTOMS_NOTICE = 'For international orders, all destination-country customs duties, import taxes and customs clearance fees are payable by the customer, not Surya Jewellers. These charges are not included in product prices or shipping fees.';
+export const INTERNATIONAL_CUSTOMS_NOTICE = 'For international orders and exchanges, you pay any customs duties, import taxes (including VAT or GST) and clearance fees charged to you under the destination country’s rules. Unless shown at checkout, these are separate from the order total and may be collected by customs or the carrier. We remain responsible for any taxes we must collect or pay by law.';
 
 export function normalizeShippingCountry(value: unknown): string {
   const country = typeof value === 'string' ? value.trim().slice(0, 80) : '';

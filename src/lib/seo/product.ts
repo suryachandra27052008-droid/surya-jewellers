@@ -1,4 +1,5 @@
 import { productDetails } from '@/lib/product-details';
+import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
 
 export type ProductSeoInput = {
   _id?: string;
@@ -8,6 +9,8 @@ export type ProductSeoInput = {
   mainStoneType?: string;
   secondaryStoneType?: string;
   grossWeight?: number;
+  diamondWeight?: number;
+  csWeight?: number;
   silverWeight?: number;
   category?: string;
   description?: string;
@@ -112,7 +115,8 @@ function toTitleCase(text: string): string {
 }
 
 export function getProductDisplayName(product: ProductSeoInput) {
-  const cleanName = correctSpelling(product.name || '');
+  // Keep display corrections separate from legacy canonical slug generation.
+  const cleanName = correctSpelling(product.name || '').replace(/\bbrooche\b/gi, 'Brooch');
   if (cleanName) return toTitleCase(cleanName);
 
   return toTitleCase(
@@ -122,10 +126,37 @@ export function getProductDisplayName(product: ProductSeoInput) {
   );
 }
 
-export function getProductSeoTitle(product: ProductSeoInput) {
+export function productListingTitle(product: ProductSeoInput) {
+  const name = getProductDisplayName(product).replace(/\bStuds?$/i, 'Stud Earrings');
+  const title = /\bsilver\b/i.test(name)
+    ? name.replace(/\b(?:(?:925|92\.5%?) )?(?:sterling )?silver\b/i, '925 Sterling Silver')
+    : name + ' in 925 Sterling Silver';
+  const weight = Number.isFinite(product.grossWeight) && Number(product.grossWeight) > 0
+    ? product.grossWeight + ' g' : '';
+  return [title, weight, getSku(product)].filter(Boolean).join(' - ');
+}
+
+export function productListingDescription(product: ProductSeoInput) {
   const name = getProductDisplayName(product);
-  const sku = getSku(product);
-  return `${[name, sku].filter(Boolean).join(' ')} | Surya Jewellers`;
+  const { description, specs } = productDetails({ ...product, name });
+  const parts = [correctSpelling(description)];
+  // One carat is 0.2 g. Do not promote inconsistent weight records.
+  const carats = specs.filter(s => s.value.endsWith(' ct')).reduce((sum, s) => sum + parseFloat(s.value), 0);
+  const plausible = !product.grossWeight || carats <= product.grossWeight * 5;
+  for (const spec of specs) {
+    if (plausible && (spec.label === 'Diamond Weight' || spec.label === 'Coloured Stone Weight')) {
+      parts.push(spec.label + ': ' + spec.value + '.');
+    }
+  }
+  if (isRingCategory(product.category)) {
+    parts.push('Indian ring sizes ' + RING_SIZES[0] + ' to ' + RING_SIZES.at(-1) + ' are selectable before adding to the bag.');
+  }
+  if (getSku(product)) parts.push('Design reference: ' + getSku(product) + '.');
+  return parts.join(' ');
+}
+
+export function getProductSeoTitle(product: ProductSeoInput) {
+  return `${productListingTitle(product)} | Surya Jewellers`;
 }
 
 export function getProductMetaDescription(product: ProductSeoInput) {

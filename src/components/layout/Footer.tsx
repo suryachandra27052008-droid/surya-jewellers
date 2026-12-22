@@ -19,7 +19,7 @@ const LINKS_COL2 = [
   { href: '/silver-pendants-jaipur', label: 'Silver Pendants' },
   { href: '/ruby-silver-earrings', label: 'Ruby Silver Earrings' },
   { href: '/wholesale-silver-jewellery-jaipur', label: 'Wholesale Silver Jewellery' },
-  { href: '/shipping', label: 'Shipping & Returns' },
+  { href: '/shipping', label: 'Shipping & Exchanges' },
   { href: '/blog/size-guide', label: 'Size Guide' },
   { href: '/contact', label: 'Contact Us' },
   { href: '/wholesale', label: 'Wholesale / B2B' },

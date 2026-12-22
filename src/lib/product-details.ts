@@ -40,12 +40,15 @@ export function productDetails(product: Details) {
     specs.push({ label: 'Diamond Colour & Clarity', value: product.diamondColorClarity });
   }
 
-  const setting = stones.size ? ` set with ${Array.from(stones).join(' and ')}` : '';
-  const copy = [`The ${product.name} is crafted in 92.5 sterling silver${setting}.`];
+  const plural = /\b(earrings|studs)$/i.test(product.name);
+  const metal = plural ? `These ${product.name.toLowerCase()} are crafted` : `The ${product.name} is crafted`;
+  const setting = stones.size ? ` and set with ${Array.from(stones).join(' and ')}` : '';
+  const copy = [`${metal} in 925 sterling silver${setting}.`];
+  const subject = plural ? 'They weigh' : 'It weighs';
   if (positive(grossWeight) && positive(silverWeight) && grossWeight >= silverWeight) {
-    copy.push(`It weighs ${grossWeight} g in total, including ${silverWeight} g of silver.`);
+    copy.push(`${subject} ${grossWeight} g in total, including ${silverWeight} g of silver.`);
   } else if (positive(grossWeight)) {
-    copy.push(`It weighs ${grossWeight} g in total.`);
+    copy.push(`${subject} ${grossWeight} g in total.`);
   } else if (positive(silverWeight)) {
     copy.push(`The silver weighs ${silverWeight} g.`);
   }

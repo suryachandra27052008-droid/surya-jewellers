@@ -1,3 +1,6 @@
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
+import { INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
+
 export const faqs = [
   {
     question: 'What is 92.5 Sterling Silver?',
@@ -12,12 +15,12 @@ export const faqs = [
   {
     question: 'Do you ship internationally?',
     answer:
-      'Yes, Surya Jewellers ships internationally. Normal international shipping is US$30 equivalent per order; any active free-shipping campaign and its qualifying subtotal are shown on our Shipping & Returns page and at checkout. Customs duties, import taxes and clearance fees are payable by the customer. We have served customers across India, the United States, the United Kingdom, Australia, the Middle East, and Southeast Asia.',
+      'Yes, Surya Jewellers ships internationally. Normal international shipping is US$30 equivalent per order; any active free-shipping campaign and its qualifying subtotal are shown on our Shipping & Exchanges page and at checkout. Customs duties, import taxes and clearance fees are payable by the customer. We have served customers across India, the United States, the United Kingdom, Australia, the Middle East, and Southeast Asia.',
   },
   {
-    question: 'What is your return policy?',
+    question: 'Can I return or exchange my jewellery?',
     answer:
-      'We offer a 7-day return and exchange policy on all unworn pieces in their original condition. Custom or personalised orders are non-returnable. Please contact us at suryajewellersjaipur@gmail.com or call +91 99839 39306 to initiate a return.',
+      [EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, INTERNATIONAL_CUSTOMS_NOTICE, CONSUMER_RIGHTS, 'Contact suryajewellersjaipur@gmail.com or +91 99839 39306 before sending your piece.'].join(' '),
   },
   {
     question: 'Can I visit your store in Jaipur?',

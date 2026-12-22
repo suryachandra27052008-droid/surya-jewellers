@@ -1,7 +1,16 @@
 import { calculateSaleTotals, type SeasonalSaleSettings } from '@/lib/sale';
 import { getShipping } from '@/lib/shipping';
 import type { ShippingPromotionSettings } from '@/lib/shipping-promotion';
-import { getProductCanonicalSlug, getProductDisplayName, getProductMetaDescription, SITE_URL, type ProductSeoInput } from './product';
+import { getProductCanonicalSlug, productListingTitle, productListingDescription, SITE_URL, type ProductSeoInput } from './product';
+import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
+
+// Use product-level destination rates for Google's automatic currency conversion.
+// Keep prices in the same currency as the default product and checkout pages.
+export const SHOPPING_COUNTRIES = ['IN', 'US', 'CA', 'AU', 'AE', 'IT'] as const;
+const googleCategories = new Map([
+  ['bracelets', 191], ['brooches', 197], ['earrings', 194], ['studs', 194],
+  ['necklaces', 196], ['pendants', 192], ['rings', 200],
+]);
 
 export type ShoppingProduct = ProductSeoInput & {
   _id: string;
@@ -9,6 +18,9 @@ export type ShoppingProduct = ProductSeoInput & {
   images?: (string | null)[];
   inStock?: boolean;
   stockQuantity?: number;
+  stoneColour?: string;
+  manufacturerPartNumber?: string;
+  gtin?: string;
 };
 
 export const SHOPPING_FILTER = `_type == "product" && !(_id in path("drafts.**")) &&
@@ -17,6 +29,31 @@ export const SHOPPING_FILTER = `_type == "product" && !(_id in path("drafts.**")
 function xml(value: string) {
   return value.replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+export function validGtin(value: string) {
+  if (!/^(?:\d{8}|\d{12,14})$/.test(value) || /^0+$/.test(value)) return false;
+  const prefix = value.length === 14 ? value.slice(1) : value.length === 12 ? '0' + value : value;
+  if (/^(?:2|0[24]|9[89])/.test(prefix)) return false;
+  return [...value].reverse().reduce((sum, digit, i) => sum + Number(digit) * (i % 2 ? 3 : 1), 0) % 10 === 0;
+}
+
+function attributes(p: ShoppingProduct) {
+  const category = googleCategories.get(p.category?.trim().toLowerCase() || '');
+  const gtin = p.gtin?.trim();
+  const mpn = p.manufacturerPartNumber?.trim();
+  // Only use explicitly recorded colours, never infer a shade from a gem species.
+  const colour = p.stoneColour?.trim() || p.mainStoneType?.trim().match(/^(black|white|blue|pink|yellow|green|red|purple)\s/i)?.[1];
+  const fields: string[] = [];
+  if (category) fields.push(`<g:google_product_category>${category}</g:google_product_category>`);
+  if (colour && colour.length <= 100) fields.push(`<g:color>${xml(colour)}</g:color>`);
+  if (gtin && validGtin(gtin)) fields.push(`<g:gtin>${gtin}</g:gtin>`);
+  if (mpn && mpn.length <= 70) fields.push(`<g:mpn>${xml(mpn)}</g:mpn>`);
+  // These are selectable sizing services on a single piece, not independently stocked variants.
+  if (isRingCategory(p.category)) {
+    fields.push(`<g:product_detail><g:section_name>Sizing</g:section_name><g:attribute_name>Indian ring sizes</g:attribute_name><g:attribute_value>${RING_SIZES.join(', ')}</g:attribute_value></g:product_detail>`);
+  }
+  return fields.join('\n');
 }
 
 export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSaleSettings & ShippingPromotionSettings) | null) {
@@ -30,12 +67,13 @@ export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSal
     if (seen.has(url)) continue;
     seen.add(url);
     const { discountedSubtotal: price } = calculateSaleTotals(p.price, settings);
-    const shipping = getShipping(price, 'IN', settings);
-    const name = getProductDisplayName(p);
+    const shipping = SHOPPING_COUNTRIES.map(country =>
+      `<g:shipping><g:country>${country}</g:country><g:price>${getShipping(price, country, settings).toFixed(2)} INR</g:price></g:shipping>`
+    ).join('\n');
     items.push(`<item>
       <g:id>${xml(p._id)}</g:id>
-      <g:title>${xml(name.slice(0, 150))}</g:title>
-      <g:description>${xml(getProductMetaDescription(p))}</g:description>
+      <g:title>${xml(productListingTitle(p).slice(0, 150))}</g:title>
+      <g:description>${xml(productListingDescription(p).slice(0, 5000))}</g:description>
       <g:link>${xml(url)}</g:link>
       <g:image_link>${xml(images[0])}</g:image_link>
       ${images.slice(1, 11).map(image => '<g:additional_image_link>' + xml(image) + '</g:additional_image_link>').join('')}
@@ -45,7 +83,8 @@ export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSal
       <g:brand>Surya Jewellers</g:brand>
       <g:material>925 sterling silver</g:material>
       ${p.category ? '<g:product_type>Jewellery &gt; ' + xml(p.category) + '</g:product_type>' : ''}
-      <g:shipping><g:country>IN</g:country><g:price>${shipping.toFixed(2)} INR</g:price></g:shipping>
+      ${attributes(p)}
+      ${shipping}
     </item>`);
   }
   if (!items.length) throw new Error('No eligible products for Google Shopping');

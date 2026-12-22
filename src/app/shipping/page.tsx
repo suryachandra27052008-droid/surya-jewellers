@@ -7,6 +7,7 @@ import { useCurrencyStore, formatPrice } from '@/stores/currency-store';
 import { INTERNATIONAL_SHIPPING_FEE, INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
 import { useStorefrontSettings } from '@/hooks/use-storefront-settings';
 import { formatShippingOfferDate } from '@/lib/shipping-promotion';
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
 
 const shipping = [
   { icon: '✦', title: 'Free Shipping Across India', desc: 'Free standard shipping within India on orders of ₹2,000 or more. A ₹150 fee applies below that amount.' },
@@ -16,11 +17,11 @@ const shipping = [
   { icon: '✦', title: 'Premium Gift Packaging', desc: 'Each piece is packed in our signature gift box — ready to gift.' },
 ];
 
-const returns = [
-  { icon: '✦', title: '7-Day Return Window', desc: 'Returns accepted within 7 days of delivery, no questions asked.' },
-  { icon: '✦', title: 'Condition Requirement', desc: 'Item must be unused, unworn, and in its original packaging with all tags intact.' },
-  { icon: '✦', title: 'Custom & One-Piece Designs', desc: 'Bespoke and one-of-a-kind pieces are excluded from our voluntary change-of-mind policy. This does not limit mandatory cancellation rights or remedies for faulty, damaged or misdescribed goods.' },
-  { icon: '✦', title: 'Refund Timeline', desc: 'Refunds are processed within 5–7 business days after we receive and inspect the item.' },
+const exchanges = [
+  { icon: '✦', title: '7-Day Exchange Window', desc: EXCHANGE_POLICY },
+  { icon: '✦', title: 'Eligible Pieces', desc: EXCHANGE_CONDITION },
+  { icon: '✦', title: 'Exchanges in India', desc: INDIA_EXCHANGE },
+  { icon: '✦', title: 'International Exchanges', desc: INTERNATIONAL_EXCHANGE + ' Destination charges also apply as described above.' },
 ];
 
 export default function ShippingPage() {
@@ -61,12 +62,12 @@ export default function ShippingPage() {
           <h1 className="font-serif text-5xl sm:text-6xl text-white leading-tight mb-5">
             Shipping &{' '}
             <span className="bg-gradient-to-r from-gold-light via-gold to-gold-dark bg-clip-text text-transparent italic">
-              Returns
+              Exchanges
             </span>
           </h1>
           <div className="w-16 h-[1px] bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mb-6" />
           <p className="text-white/45 font-light leading-relaxed">
-            We want you to love what you receive. Here is everything you need to know about how we ship and how to return if needed.
+            Delivery costs, international duties and how to request an exchange.
           </p>
         </motion.div>
       </section>
@@ -121,8 +122,9 @@ export default function ShippingPage() {
         {/* Divider */}
         <div className="h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-        {/* Returns Section */}
+        {/* Exchanges */}
         <motion.section
+          id="exchanges"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
@@ -135,18 +137,17 @@ export default function ShippingPage() {
               </svg>
             </div>
             <div>
-              <h2 className="font-serif text-3xl text-white">Returns</h2>
+              <h2 className="font-serif text-3xl text-white">Exchanges &amp; Returns</h2>
               <div className="w-12 h-[1px] bg-gold/40 mt-2" />
             </div>
           </div>
 
           <p className="mb-6 text-sm leading-relaxed text-white/75">
-            The policy below is voluntary and does not replace your statutory consumer rights.
-            Where EU distance-selling rules apply, the applicable 14-day withdrawal right takes priority.
+            {CONSUMER_RIGHTS} Where EU or UK distance-selling rules apply, the applicable 14-day withdrawal right takes priority.
             See our <Link href="/terms" className="text-gold underline underline-offset-4">Terms of Service</Link> for details.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            {returns.map((item, i) => (
+            {exchanges.map((item, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
@@ -173,7 +174,7 @@ export default function ShippingPage() {
             className="border border-gold/20 bg-gold/5 p-8 rounded-sm text-center"
           >
             <p className="text-gold/70 tracking-[0.3em] uppercase text-xs mb-3">✦ Get in Touch</p>
-            <h3 className="font-serif text-xl text-white mb-4">Need to Initiate a Return?</h3>
+            <h3 className="font-serif text-xl text-white mb-4">Need an exchange or help with a faulty item?</h3>
             <p className="text-white/50 text-sm font-light mb-6 max-w-md mx-auto">
               Reach out to us before sending anything back and we will guide you through the process.
             </p>

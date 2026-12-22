@@ -280,7 +280,7 @@ export default function ProductDetailClient({
                         {formatPrice(product.price, currency)}
                       </span>
                     )}
-                    <span className="text-xs text-charcoal-muted">(Incl. of taxes)</span>
+                    <span className="text-xs text-charcoal-muted">Includes Indian taxes. International duties and taxes may apply.</span>
                   </>
                 ) : (
                   <span className="text-2xl font-semibold text-charcoal">Contact for Price</span>
@@ -358,6 +358,9 @@ export default function ProductDetailClient({
               )}
 
               <ShippingOffer />
+              <Link className="text-xs underline underline-offset-4" href="/shipping#exchanges">
+                Exchanges only within 7 days for eligible pieces. Statutory rights apply.
+              </Link>
               <div className="hidden md:block">{purchaseButton}</div>
               <div className="text-sm text-charcoal-muted leading-relaxed space-y-3">
                 {details.description.split('\n\n').map((para, i) => (
