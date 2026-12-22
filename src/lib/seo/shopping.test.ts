@@ -56,12 +56,24 @@ describe('Google Shopping feed', () => {
 
   it('uses checkout shipping in INR per destination including promotions', () => {
     const xml = shoppingFeed([ring], null);
-    for (const country of ['US', 'CA', 'IT', 'AU', 'AE']) {
+    for (const country of ['US', 'CA', 'IT', 'AU', 'AE', 'NZ']) {
       expect(xml).toContain(`<g:country>${country}</g:country><g:price>2500.00 INR</g:price>`);
     }
     expect(xml).not.toContain('<g:country>GB');
     const promo = shoppingFeed([ring], { shippingPromotionEnabled: true, shippingPromotionStartDate: '2020-01-01',
       shippingPromotionEndDate: '2099-01-01', shippingPromotionMinOrder: 1500 });
-    expect(promo.match(/<g:price>0.00 INR/g)).toHaveLength(6);
+    expect(promo.match(/<g:price>0.00 INR/g)).toHaveLength(7);
+  });
+
+  it('includes one NZ shipping rate and 10-14 business day estimate on every offer', () => {
+    const xml = shoppingFeed([ring, { ...ring, _id: 'p2', slug: 'pendant', price: 28999 }], null);
+    const items = xml.split('<item>').slice(1);
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item.match(/<g:country>NZ<\/g:country>/g)).toHaveLength(1);
+      expect(item).toContain('<g:shipping><g:country>NZ</g:country><g:price>2500.00 INR</g:price>' +
+        '<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>2</g:max_handling_time>' +
+        '<g:min_transit_time>9</g:min_transit_time><g:max_transit_time>12</g:max_transit_time></g:shipping>');
+    }
   });
 });

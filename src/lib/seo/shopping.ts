@@ -6,7 +6,10 @@ import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
 
 // Use product-level destination rates for Google's automatic currency conversion.
 // Keep prices in the same currency as the default product and checkout pages.
-export const SHOPPING_COUNTRIES = ['IN', 'US', 'CA', 'AU', 'AE', 'IT'] as const;
+export const SHOPPING_COUNTRIES = ['IN', 'US', 'CA', 'AU', 'AE', 'IT', 'NZ'] as const;
+// An item-level shipping price overrides Merchant Center's service, including its delivery estimate.
+const nzDelivery = '<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>2</g:max_handling_time>' +
+  '<g:min_transit_time>9</g:min_transit_time><g:max_transit_time>12</g:max_transit_time>';
 const googleCategories = new Map([
   ['bracelets', 191], ['brooches', 197], ['earrings', 194], ['studs', 194],
   ['necklaces', 196], ['pendants', 192], ['rings', 200],
@@ -68,7 +71,8 @@ export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSal
     seen.add(url);
     const { discountedSubtotal: price } = calculateSaleTotals(p.price, settings);
     const shipping = SHOPPING_COUNTRIES.map(country =>
-      `<g:shipping><g:country>${country}</g:country><g:price>${getShipping(price, country, settings).toFixed(2)} INR</g:price></g:shipping>`
+      `<g:shipping><g:country>${country}</g:country><g:price>${getShipping(price, country, settings).toFixed(2)} INR</g:price>` +
+      (country === 'NZ' ? nzDelivery : '') + '</g:shipping>'
     ).join('\n');
     items.push(`<item>
       <g:id>${xml(p._id)}</g:id>
