@@ -1,7 +1,7 @@
 import { calculateSaleTotals, type SeasonalSaleSettings } from '@/lib/sale';
 import { getShipping } from '@/lib/shipping';
 import type { ShippingPromotionSettings } from '@/lib/shipping-promotion';
-import { getProductCanonicalSlug, productListingTitle, productListingDescription, SITE_URL, type ProductSeoInput } from './product';
+import { getProductCanonicalSlug, listingFacts, productType, productListingTitle, productListingDescription, SITE_URL, type ProductSeoInput } from './product';
 import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
 
 // Use product-level destination rates for Google's automatic currency conversion.
@@ -21,7 +21,6 @@ export type ShoppingProduct = ProductSeoInput & {
   images?: (string | null)[];
   inStock?: boolean;
   stockQuantity?: number;
-  stoneColour?: string;
   manufacturerPartNumber?: string;
   gtin?: string;
 };
@@ -41,20 +40,30 @@ export function validGtin(value: string) {
   return [...value].reverse().reduce((sum, digit, i) => sum + Number(digit) * (i % 2 ? 3 : 1), 0) % 10 === 0;
 }
 
+function detail(section: string, name: string, value: string) {
+  return '<g:product_detail><g:section_name>' + xml(section) + '</g:section_name><g:attribute_name>' +
+    xml(name) + '</g:attribute_name><g:attribute_value>' + xml(value) + '</g:attribute_value></g:product_detail>';
+}
+
 function attributes(p: ShoppingProduct) {
-  const category = googleCategories.get(p.category?.trim().toLowerCase() || '');
+  const { main, secondary, colour, gross, diamond, coloured, set } = listingFacts(p);
+  const category = set ? 6463 : googleCategories.get(p.category?.trim().toLowerCase() || '');
   const gtin = p.gtin?.trim();
   const mpn = p.manufacturerPartNumber?.trim();
-  // Only use explicitly recorded colours, never infer a shade from a gem species.
-  const colour = p.stoneColour?.trim() || p.mainStoneType?.trim().match(/^(black|white|blue|pink|yellow|green|red|purple)\s/i)?.[1];
   const fields: string[] = [];
+  if (p.category) fields.push('<g:product_type>' + xml(productType(p)) + '</g:product_type>');
+  if (gross) fields.push('<g:product_weight>' + gross + ' g</g:product_weight>');
+  if (main) fields.push(detail('Gemstones', 'Main stone', main));
+  if (secondary.length) fields.push(detail('Gemstones', 'Secondary stones', secondary.join(', ')));
+  if (diamond) fields.push(detail('Gemstones', 'Diamond weight', diamond + ' ct'));
+  if (coloured) fields.push(detail('Gemstones', 'Coloured stone weight', coloured + ' ct'));
   if (category) fields.push(`<g:google_product_category>${category}</g:google_product_category>`);
   if (colour && colour.length <= 100) fields.push(`<g:color>${xml(colour)}</g:color>`);
   if (gtin && validGtin(gtin)) fields.push(`<g:gtin>${gtin}</g:gtin>`);
   if (mpn && mpn.length <= 70) fields.push(`<g:mpn>${xml(mpn)}</g:mpn>`);
   // These are selectable sizing services on a single piece, not independently stocked variants.
   if (isRingCategory(p.category)) {
-    fields.push(`<g:product_detail><g:section_name>Sizing</g:section_name><g:attribute_name>Indian ring sizes</g:attribute_name><g:attribute_value>${RING_SIZES.join(', ')}</g:attribute_value></g:product_detail>`);
+    fields.push(detail('Sizing', 'Indian ring sizes', RING_SIZES.join(', ')));
   }
   return fields.join('\n');
 }
@@ -86,7 +95,6 @@ export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSal
       <g:condition>new</g:condition>
       <g:brand>Surya Jewellers</g:brand>
       <g:material>925 sterling silver</g:material>
-      ${p.category ? '<g:product_type>Jewellery &gt; ' + xml(p.category) + '</g:product_type>' : ''}
       ${attributes(p)}
       ${shipping}
     </item>`);

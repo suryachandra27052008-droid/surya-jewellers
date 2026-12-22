@@ -8,6 +8,7 @@ export type ProductSeoInput = {
   sku?: string | number;
   mainStoneType?: string;
   secondaryStoneType?: string;
+  stoneColour?: string;
   grossWeight?: number;
   diamondWeight?: number;
   csWeight?: number;
@@ -126,28 +127,107 @@ export function getProductDisplayName(product: ProductSeoInput) {
   );
 }
 
+function stoneLabel(value?: string) {
+  const name = correctSpelling(value || '').replace(/\brosequartz\b/gi, 'Rose Quartz')
+    .replace(/\bmorganite stone\b/gi, 'Morganite');
+  return /^(?:none|n\/a|-|unknown)$/i.test(name) || /\d/.test(name) ? '' : toTitleCase(name);
+}
+
+export function listingFacts(product: ProductSeoInput) {
+  const main = stoneLabel(product.mainStoneType);
+  const secondary = [...new Set((product.secondaryStoneType || '').split(',').map(stoneLabel))]
+    .filter(stone => stone && stone.toLowerCase() !== main.toLowerCase());
+  const name = getProductDisplayName(product).replace(/\bStuds?$/i, 'Stud Earrings')
+    .replace(/\bMorganite Stone\b/gi, 'Morganite');
+  // Use explicit colour words only. A gemstone species alone does not establish its shade.
+  const namedColours = [main, ...secondary, name].flatMap(value =>
+    value.match(/\b(?:black|white|blue|pink|yellow|green|red|purple|orange|brown|grey)\b/gi) || []);
+  const colours = product.stoneColour?.trim()
+    ? product.stoneColour.split('/').map(c => c.trim()).filter(Boolean)
+    : [...new Set(namedColours.map(c => toTitleCase(c.toLowerCase())))];
+  const colour = colours.slice(0, 3).join('/');
+  const gross = Number(product.grossWeight);
+  const silver = Number(product.silverWeight) || 0;
+  const diamond = Number(product.diamondWeight) || 0;
+  const coloured = Number(product.csWeight) || 0;
+  // One carat is 0.2 g. Allow for catalogue rounding, not impossible stone totals.
+  const validWeight = Number.isFinite(gross) && gross > 0;
+  const stoneGrams = (Math.max(diamond, 0) + Math.max(coloured, 0)) / 5;
+  const plausible = !validWeight || Math.max(silver, 0) + stoneGrams <= gross + 0.05;
+  return {
+    name, main, secondary, colour: colour.length <= 100 ? colour : '',
+    gross: validWeight ? gross : undefined,
+    diamond: plausible && diamond > 0 && Number.isFinite(diamond) ? diamond : undefined,
+    coloured: plausible && coloured > 0 && coloured <= 500 && (main || secondary.length) ? coloured : undefined,
+    set: /\bnecklace\s*(?:&|and)\s*earrings?\b/i.test(name),
+  };
+}
+
+export function productType(product: ProductSeoInput) {
+  const { main, diamond, set } = listingFacts(product);
+  const category = set ? 'Jewellery Sets' : product.category?.trim();
+  if (!category) return '';
+  const kind = category === 'Studs' ? 'Stud Earrings' : category;
+  const stone = main || (diamond || /\bdiamond\b/i.test(product.name || '') ? 'Diamond' : 'Sterling Silver');
+  return ['Jewellery', category === 'Studs' ? 'Earrings' : category, stone + ' ' + kind].join(' > ');
+}
+
+export function productHeading(product: ProductSeoInput) {
+  const { name, main, secondary, diamond, set } = listingFacts(product);
+  let heading = set && !/\bset\b/i.test(name) ? name + ' Set' : name;
+  if (main && !heading.toLowerCase().includes(main.toLowerCase())) heading = main + ' ' + heading;
+  if (main && secondary[0] && heading.startsWith(main + ' ' + secondary[0] + ' ')) {
+    heading = main + ' & ' + heading.slice(main.length + 1);
+  } else if (diamond && !/\bdiamonds?\b|&/i.test(heading)) {
+    heading = heading.replace(/\b((?:Silver )?(?:Stud Earrings|Earrings|Ring|Pendant|Bracelet|Brooch|Necklace(?: & Earrings Set)?))$/i,
+      (suffix, kind, offset) => (offset ? '& Diamond ' : 'Diamond ') + kind);
+  }
+  heading = heading.replace(/^Diamond Silver /i, 'Diamond ')
+    .replace(/^(.+?) (Black|Blue) Diamond /i, '$1 & $2 Diamond ');
+  return /\bsilver\b/i.test(heading)
+    ? heading.replace(/\b(?:(?:925|92\.5%?) )?(?:sterling )?silver\b/i, '925 Sterling Silver')
+    : heading + ' in 925 Sterling Silver';
+}
+
 export function productListingTitle(product: ProductSeoInput) {
-  const name = getProductDisplayName(product).replace(/\bStuds?$/i, 'Stud Earrings');
-  const title = /\bsilver\b/i.test(name)
-    ? name.replace(/\b(?:(?:925|92\.5%?) )?(?:sterling )?silver\b/i, '925 Sterling Silver')
-    : name + ' in 925 Sterling Silver';
-  const weight = Number.isFinite(product.grossWeight) && Number(product.grossWeight) > 0
-    ? product.grossWeight + ' g' : '';
-  return [title, weight, getSku(product)].filter(Boolean).join(' - ');
+  const { gross } = listingFacts(product);
+  const weight = gross ? gross + ' g' : '';
+  const suffix = [weight, getSku(product)].filter(Boolean).join(' - ');
+  const heading = productHeading(product);
+  return [heading.slice(0, Math.max(70, 147 - suffix.length)).trim(), suffix].filter(Boolean).join(' - ').slice(0, 150);
+}
+
+export function productOverview(product: ProductSeoInput) {
+  if (product.description?.trim()) return correctSpelling(product.description);
+  const { name, main, secondary, diamond, set, gross } = listingFacts(product);
+  const stones = [main, ...secondary].filter(Boolean);
+  if (diamond && !stones.some(s => /\bdiamond\b/i.test(s))) {
+    stones.push(name.match(/\b(?:(?:Blue|Black) )?Diamond\b/i)?.[0] || 'Diamond');
+  }
+  const design = set ? 'jewellery set' : name.match(/\b(stud earrings|earrings|ring|brooch|pendant|bracelet|necklace)$/i)?.[1].toLowerCase();
+  if (!design || !stones.length) return productDetails({ ...product, name }).description;
+  const plural = design.endsWith('earrings');
+  const gems = new Intl.ListFormat('en-GB').format(stones).toLowerCase();
+  const piece = (plural ? 'These' : 'This') + ' 925 sterling silver ' + design;
+  const setting = stones.length > 1 ? (plural ? ' combine ' : ' combines ') : (plural ? ' are set with ' : ' is set with ');
+  const copy = [piece + setting + gems + '.'];
+  if (set) copy.push('It includes a necklace and earrings.');
+  const silver = Number(product.silverWeight);
+  if (gross) {
+    const metal = silver > 0 && silver <= gross ? ', including ' + silver + ' g of silver' : '';
+    copy.push((plural ? 'They weigh ' : 'It weighs ') + gross + ' g in total' + metal + '.');
+  } else if (silver > 0) {
+    copy.push('The silver weighs ' + silver + ' g.');
+  }
+  return copy.join(' ');
 }
 
 export function productListingDescription(product: ProductSeoInput) {
-  const name = getProductDisplayName(product);
-  const { description, specs } = productDetails({ ...product, name });
-  const parts = [correctSpelling(description)];
-  // One carat is 0.2 g. Do not promote inconsistent weight records.
-  const carats = specs.filter(s => s.value.endsWith(' ct')).reduce((sum, s) => sum + parseFloat(s.value), 0);
-  const plausible = !product.grossWeight || carats <= product.grossWeight * 5;
-  for (const spec of specs) {
-    if (plausible && (spec.label === 'Diamond Weight' || spec.label === 'Coloured Stone Weight')) {
-      parts.push(spec.label + ': ' + spec.value + '.');
-    }
-  }
+  const { diamond, coloured, colour } = listingFacts(product);
+  const parts = [productOverview(product)];
+  if (colour) parts.push('Colour: ' + colour + '.');
+  if (diamond) parts.push('Diamond Weight: ' + diamond + ' ct.');
+  if (coloured) parts.push('Coloured Stone Weight: ' + coloured + ' ct.');
   if (isRingCategory(product.category)) {
     parts.push('Indian ring sizes ' + RING_SIZES[0] + ' to ' + RING_SIZES.at(-1) + ' are selectable before adding to the bag.');
   }
@@ -156,7 +236,7 @@ export function productListingDescription(product: ProductSeoInput) {
 }
 
 export function getProductSeoTitle(product: ProductSeoInput) {
-  return `${productListingTitle(product)} | Surya Jewellers`;
+  return [productHeading(product), getSku(product), 'Surya Jewellers'].filter(Boolean).join(' | ');
 }
 
 export function getProductMetaDescription(product: ProductSeoInput) {
@@ -164,13 +244,15 @@ export function getProductMetaDescription(product: ProductSeoInput) {
     return truncateDescription(product.description);
   }
 
-  const name = getProductDisplayName(product);
   const sku = getSku(product);
-  const { description } = productDetails({ ...product, name });
+  const description = productOverview(product);
   const full = `${description} Surya Jewellers, Jaipur${sku ? ' | ' + sku : ''}.`;
-  return truncateDescription(full.length <= 158 ? full : description);
+  if (full.length <= 140) return full;
+  if (description.length <= 158) return description;
+  const end = description.slice(0, 159).lastIndexOf('. ');
+  return end > 0 ? description.slice(0, end + 1) : truncateDescription(description);
 }
 
 export function getProductImageAlt(product: ProductSeoInput) {
-  return `${getProductDisplayName(product)} in 92.5 sterling silver by Surya Jewellers Jaipur`;
+  return productHeading(product) + ' by Surya Jewellers';
 }

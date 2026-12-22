@@ -10,6 +10,24 @@ import ProductPage, { generateMetadata } from './page';
 describe('product route missing-page handling', () => {
   beforeEach(() => { fetchProducts.mockReset(); });
 
+  it('aligns visible details, metadata and the offer with the Shopping listing', async () => {
+    const ring = { _id: 'r1', name: 'Blue Sapphire Ring', category: 'Rings', mainStoneType: 'Blue Sapphire',
+      slug: 'blue-sapphire-ring', sku: 'RNG10', price: 9000, diamondWeight: 0.25, grossWeight: 5 };
+    fetchProducts.mockResolvedValueOnce([ring]).mockResolvedValueOnce(null);
+    const { props } = await ProductPage({ params: Promise.resolve({ slug: ring.slug }) });
+    const schema = JSON.parse(props.children[0].props.dangerouslySetInnerHTML.__html);
+    const product = props.children[2].props.product;
+    expect(product.name).toBe(ring.name);
+    expect(product.collection.slug).toBe('blue-sapphire');
+    expect(product.heading).toBe('Blue Sapphire & Diamond Ring in 925 Sterling Silver');
+    expect(schema.name).toBe(product.heading + ' - 5 g - RNG10');
+    expect(schema.color).toBe('Blue');
+    expect(schema.description).toContain(product.description);
+    expect(schema.category).toBe('Jewellery > Rings > Blue Sapphire Rings');
+    expect(schema.offers.price).toBe(9000);
+    expect(schema.additionalProperty).toContainEqual(expect.objectContaining({ name: 'Indian ring sizes' }));
+  });
+
   it('uses the same product data for canonical, social and search previews', async () => {
     const image = 'https://cdn.sanity.io/ring.jpg';
     fetchProducts.mockResolvedValueOnce([{

@@ -44,6 +44,9 @@ const stoneColors: Record<string, string> = {
 };
 
 export interface ProductData {
+  heading: string;
+  colour: string;
+  collection?: { slug: string; title: string };
   _id: string;
   name: string;
   slug: string;
@@ -141,6 +144,7 @@ export default function ProductDetailClient({
     { label: 'SKU', value: product.sku },
     { label: 'Silver Purity', value: '92.5% Sterling Silver' },
     ...details.specs,
+    ...(product.colour ? [{ label: 'Colour', value: product.colour }] : []),
     { label: 'Category', value: product.category },
     ...(product.barcode ? [{ label: 'Barcode', value: product.barcode }] : []),
   ];
@@ -167,7 +171,7 @@ export default function ProductDetailClient({
                     key={product.images[selectedImageIndex]}
                     src={product.images[selectedImageIndex]}
                     loader={catalogImageLoader}
-                    alt={`${product.name} in 92.5 Sterling Silver — Surya Jewellers Jaipur`}
+                    alt={product.heading}
                     fill
                     className="object-cover transition-transform duration-700 hover:scale-105"
                     sizes="(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 56px), calc(100vw - 32px)"
@@ -213,7 +217,7 @@ export default function ProductDetailClient({
                         key={img}
                         src={img}
                         loader={catalogImageLoader}
-                        alt={`${product.name} view ${i + 1} — ${product.category} in 92.5 Sterling Silver`}
+                        alt={product.heading + ', view ' + (i + 1)}
                         fill
                         className="object-cover"
                         sizes="80px"
@@ -233,9 +237,8 @@ export default function ProductDetailClient({
               </span>
 
               <div className="flex items-start gap-4">
-                <h1 className="font-serif text-3xl sm:text-4xl text-charcoal flex-1">
-                  {product.name ||
-                    `${product.mainStoneType !== 'None' ? product.mainStoneType + ' ' : ''}${product.category} Piece`}
+                <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-charcoal flex-1 min-w-0 break-words">
+                  {product.heading}
                 </h1>
                 <button
                   type="button"
@@ -366,6 +369,11 @@ export default function ProductDetailClient({
                 {details.description.split('\n\n').map((para, i) => (
                   <p key={i}>{para}</p>
                 ))}
+                {product.collection && (
+                  <Link href={'/shop/' + product.collection.slug} className="inline-block underline underline-offset-4">
+                    Explore {product.collection.title}
+                  </Link>
+                )}
               </div>
 
               {/* Specifications Table */}
@@ -375,7 +383,7 @@ export default function ProductDetailClient({
                 </h2>
                 <div className="space-y-3">
                   {specs.map((spec) => (
-                    <div key={spec.label} className="flex items-center justify-between text-sm">
+                    <div key={spec.label} className="flex items-center justify-between gap-3 text-sm [&>*:last-child]:text-right [&>*:last-child]:break-words">
                       <span className="text-charcoal-muted">{spec.label}</span>
                       <span className="text-charcoal font-medium">{spec.value}</span>
                     </div>

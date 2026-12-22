@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { calculateSaleTotals } from '@/lib/sale';
+import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
+import { collections } from '@/lib/seo/collections';
 import { writeClient } from '@/lib/sanity/client';
 import ProductDetailClient, { type ProductData, type RelatedProduct } from './ProductDetailClient';
 import {
@@ -10,6 +12,11 @@ import {
   getProductDisplayName,
   getProductMetaDescription,
   getProductSeoTitle,
+  getProductImageAlt,
+  listingFacts,
+  productHeading,
+  productOverview,
+  productType,
   productListingTitle,
   productListingDescription,
   SITE_URL,
@@ -26,6 +33,7 @@ const PRODUCT_QUERY = `
     silverWeight,
     grossWeight,
     mainStoneType,
+    stoneColour,
     diamondWeight,
     diamondColorClarity,
     secondaryStoneType,
@@ -48,6 +56,7 @@ type ProductDoc = {
   silverWeight?: number;
   grossWeight?: number;
   mainStoneType?: string;
+  stoneColour?: string;
   diamondWeight?: number;
   diamondColorClarity?: string;
   secondaryStoneType?: string;
@@ -81,7 +90,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     notFound();
   }
   const canonicalSlug = getProductCanonicalSlug(product);
-  const displayName = getProductDisplayName(product);
   const title = getProductSeoTitle(product);
   const description = getProductMetaDescription(product);
   const image = product.images?.find(Boolean);
@@ -94,7 +102,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description,
       url: `${SITE_URL}/products/${canonicalSlug}`,
       type: 'website',
-      images: image ? [{ url: image, alt: displayName }] : undefined,
+      images: image ? [{ url: image, alt: getProductImageAlt(product) }] : undefined,
     },
     twitter: {
       card: image ? 'summary_large_image' : 'summary',
@@ -140,6 +148,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
+  const facts = listingFacts(raw);
+  const collection = collections.find(c => c.stone && c.stone === facts.main);
   const product: ProductData = {
     _id: raw._id,
     name: getProductDisplayName(raw),
@@ -149,15 +159,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     category: raw.category || 'Rings',
     silverWeight: raw.silverWeight || 0,
     grossWeight: raw.grossWeight || 0,
-    mainStoneType: correctSpelling(raw.mainStoneType || 'None'),
+    mainStoneType: facts.main || 'None',
+    heading: productHeading(raw),
+    colour: facts.colour,
+    collection: collection && { slug: collection.slug, title: collection.title },
     diamondColorClarity: raw.diamondColorClarity || '',
-    description: correctSpelling(raw.description || ''),
+    description: productOverview(raw),
     inStock: raw.inStock ?? true,
     stockQuantity: raw.stockQuantity ?? 1,
     images: raw.images?.filter(Boolean) || [],
-    secondaryStoneType: correctSpelling(raw.secondaryStoneType || ''),
-    csWeight: Number(raw.csWeight) || 0,
-    diamondWeight: Number(raw.diamondWeight) || 0,
+    secondaryStoneType: facts.secondary.join(', '),
+    csWeight: facts.coloured || 0,
+    diamondWeight: facts.diamond || 0,
     barcode: raw.barcode || '',
   };
 
@@ -175,8 +188,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       '@type': 'Brand',
       name: 'Surya Jewellers',
     },
-    material: '92.5 Sterling Silver',
-    category: raw.category || undefined,
+    material: '925 sterling silver',
+    category: productType(raw) || undefined,
+    color: facts.colour || undefined,
+    additionalProperty: [
+      { name: 'Main stone', value: facts.main },
+      { name: 'Secondary stones', value: facts.secondary.join(', ') },
+      { name: 'Diamond weight', value: facts.diamond && facts.diamond + ' ct' },
+      { name: 'Coloured stone weight', value: facts.coloured && facts.coloured + ' ct' },
+      { name: 'Indian ring sizes', value: isRingCategory(raw.category) ? RING_SIZES.join(', ') : undefined },
+    ].filter(prop => prop.value).map(prop => ({ '@type': 'PropertyValue', ...prop })),
     weight: product.grossWeight && product.grossWeight > 0
       ? { '@type': 'QuantitativeValue', value: product.grossWeight, unitCode: 'GRM' }
       : undefined,

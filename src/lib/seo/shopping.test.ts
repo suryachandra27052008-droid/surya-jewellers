@@ -5,6 +5,34 @@ const photo = 'https://cdn.sanity.io/images/example.jpg';
 const ring = { _id: 'r1', name: 'Ruby & Emerald Ring', slug: 'ruby-ring', price: 2000, images: [photo] };
 
 describe('Google Shopping feed', () => {
+  it('uses recorded stones, metal and weight without inferring shade or inventing variants', () => {
+    const xml = shoppingFeed([{ ...ring, name: 'Ruby Emerald Ring', category: 'Rings',
+      mainStoneType: 'Ruby', secondaryStoneType: 'Emerald', grossWeight: 5, diamondWeight: 0.1 }], null);
+    expect(xml).toContain('Ruby &amp; Emerald Ring in 925 Sterling Silver');
+    expect(xml).toContain('combines ruby, emerald and diamond');
+    expect(xml).toContain('Jewellery &gt; Rings &gt; Ruby Rings');
+    expect(xml).toContain('<g:product_weight>5 g</g:product_weight>');
+    expect(xml).not.toMatch(/<g:(?:color|size|item_group_id)>/);
+    expect(xml.match(/<item>/g)).toHaveLength(1);
+  });
+
+  it('distinguishes sets and multiple named colours from inferred gemstone shades', () => {
+    const xml = shoppingFeed([{ ...ring, name: 'Blue Sapphire Necklace & Earring', category: 'Necklaces',
+      mainStoneType: 'Blue sapphire', secondaryStoneType: 'White opal' }], null);
+    expect(xml).toContain('Necklace &amp; Earrings Set');
+    expect(xml).toContain('<g:google_product_category>6463</g:google_product_category>');
+    expect(xml).toContain('<g:color>Blue/White</g:color>');
+    expect(xml).toContain('Jewellery &gt; Jewellery Sets &gt; Blue Sapphire Jewellery Sets');
+  });
+
+  it('preserves verified colour and omits carats that conflict with the silver and gross weights', () => {
+    const xml = shoppingFeed([{ ...ring, name: 'Emerald Stud', category: 'Studs', mainStoneType: 'Emerald',
+      stoneColour: 'Light Green / Silver', grossWeight: 2, silverWeight: 1.9, diamondWeight: 1, csWeight: 1 }], null);
+    expect(xml).toContain('Light Green/Silver');
+    expect(xml).toContain('Jewellery &gt; Earrings &gt; Emerald Stud Earrings');
+    expect(xml).not.toMatch(/1 ct|Diamond/);
+  });
+
   it('exports a canonical URL once, escaping XML and deduplicating images', () => {
     const xml = shoppingFeed([{ ...ring, images: [null, photo, photo, photo + '?a=1&b=2'] }, ring], null);
     expect(xml.match(/<item>/g)).toHaveLength(1);
