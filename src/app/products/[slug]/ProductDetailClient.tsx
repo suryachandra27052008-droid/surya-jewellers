@@ -46,6 +46,8 @@ const stoneColors: Record<string, string> = {
 export interface ProductData {
   heading: string;
   colour: string;
+  style?: string;
+  centreShape?: string;
   collection?: { slug: string; title: string };
   _id: string;
   name: string;
@@ -78,7 +80,10 @@ export default function ProductDetailClient({
   const searchParams = useSearchParams();
   const returnTo = safeCollectionReturn(searchParams.get('returnTo'));
   const [addedToCart, setAddedToCart] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<number | null>(null);
+  const [selectedSize, setSelectedSize] = useState<number | null>(() => {
+    const requested = searchParams.get('sizeIN');
+    return isRingCategory(product.category) ? RING_SIZES.find(size => String(size) === requested) ?? null : null;
+  });
   const [sizeError, setSizeError] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const sizePicker = useRef<HTMLDivElement>(null);
@@ -145,6 +150,8 @@ export default function ProductDetailClient({
     { label: 'Silver Purity', value: '92.5% Sterling Silver' },
     ...details.specs,
     ...(product.colour ? [{ label: 'Colour', value: product.colour }] : []),
+    ...(product.style ? [{ label: 'Design', value: product.style }] : []),
+    ...(product.centreShape ? [{ label: 'Centre stone shape', value: product.centreShape }] : []),
     { label: 'Category', value: product.category },
     ...(product.barcode ? [{ label: 'Barcode', value: product.barcode }] : []),
   ];
@@ -314,7 +321,13 @@ export default function ProductDetailClient({
                         type="button"
                         aria-label={`Ring size ${size}`}
                         aria-pressed={selectedSize === size}
-                        onClick={() => { setSelectedSize(size); setSizeError(false); }}
+                        onClick={() => {
+                          setSelectedSize(size);
+                          setSizeError(false);
+                          const url = new URL(window.location.href);
+                          url.searchParams.set('sizeIN', String(size));
+                          window.history.replaceState(null, '', url);
+                        }}
                         style={{
                           width: '40px',
                           height: '40px',

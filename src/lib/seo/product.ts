@@ -9,6 +9,10 @@ export type ProductSeoInput = {
   mainStoneType?: string;
   secondaryStoneType?: string;
   stoneColour?: string;
+  productColour?: string;
+  designStyle?: string;
+  centreShape?: string;
+  shoppingPhotoUrl?: string;
   grossWeight?: number;
   diamondWeight?: number;
   csWeight?: number;
@@ -133,6 +137,14 @@ function stoneLabel(value?: string) {
   return /^(?:none|n\/a|-|unknown)$/i.test(name) || /\d/.test(name) ? '' : toTitleCase(name);
 }
 
+// A photo selected for Shopping must still belong to this product's current gallery.
+export function listingImages(product: ProductSeoInput & { images?: (string | null)[] }) {
+  const gallery = [...new Set(product.images?.filter((url): url is string => !!url))];
+  const preferred = product.shoppingPhotoUrl;
+  return preferred && gallery.includes(preferred)
+    ? [preferred, ...gallery.filter(url => url !== preferred)] : gallery;
+}
+
 export function listingFacts(product: ProductSeoInput) {
   const main = stoneLabel(product.mainStoneType);
   const secondary = [...new Set((product.secondaryStoneType || '').split(',').map(stoneLabel))]
@@ -142,8 +154,9 @@ export function listingFacts(product: ProductSeoInput) {
   // Use explicit colour words only. A gemstone species alone does not establish its shade.
   const namedColours = [main, ...secondary, name].flatMap(value =>
     value.match(/\b(?:black|white|blue|pink|yellow|green|red|purple|orange|brown|grey)\b/gi) || []);
-  const colours = product.stoneColour?.trim()
-    ? product.stoneColour.split('/').map(c => c.trim()).filter(Boolean)
+  const recorded = product.productColour?.trim() || product.stoneColour?.trim();
+  const colours = recorded
+    ? recorded.split('/').map(c => c.trim()).filter(Boolean)
     : [...new Set(namedColours.map(c => toTitleCase(c.toLowerCase())))];
   const colour = colours.slice(0, 3).join('/');
   const gross = Number(product.grossWeight);
@@ -156,6 +169,8 @@ export function listingFacts(product: ProductSeoInput) {
   const plausible = !validWeight || Math.max(silver, 0) + stoneGrams <= gross + 0.05;
   return {
     name, main, secondary, colour: colour.length <= 100 ? colour : '',
+    style: product.designStyle?.trim() || '',
+    shape: product.centreShape?.trim() || '',
     gross: validWeight ? gross : undefined,
     diamond: plausible && diamond > 0 && Number.isFinite(diamond) ? diamond : undefined,
     coloured: plausible && coloured > 0 && coloured <= 500 && (main || secondary.length) ? coloured : undefined,
@@ -173,7 +188,7 @@ export function productType(product: ProductSeoInput) {
 }
 
 export function productHeading(product: ProductSeoInput) {
-  const { name, main, secondary, diamond, set } = listingFacts(product);
+  const { name, main, secondary, diamond, set, style, shape } = listingFacts(product);
   let heading = set && !/\bset\b/i.test(name) ? name + ' Set' : name;
   if (main && !heading.toLowerCase().includes(main.toLowerCase())) heading = main + ' ' + heading;
   if (main && secondary[0] && heading.startsWith(main + ' ' + secondary[0] + ' ')) {
@@ -184,6 +199,15 @@ export function productHeading(product: ProductSeoInput) {
   }
   heading = heading.replace(/^Diamond Silver /i, 'Diamond ')
     .replace(/^(.+?) (Black|Blue) Diamond /i, '$1 & $2 Diamond ');
+  const kind = /\b(Stud Earrings|Earrings|Ring|Pendant|Bracelet|Brooch|Necklace(?: & Earrings Set)?)$/i;
+  if (style && !heading.toLowerCase().includes(style.toLowerCase())) {
+    heading = heading.replace(kind, match => style + ' ' + match);
+  }
+  heading = heading.replace(/\bBand Ring$/i, 'Band');
+  if (shape && !heading.toLowerCase().includes(shape.toLowerCase()) && !/\b(?:round|square) halo/i.test(style)) {
+    // Describe the centre without assigning its outline to the wrong gem in a mixed design.
+    heading += ' with ' + (shape === 'Pear' ? 'Pear-Shaped' : shape) + ' Centre';
+  }
   return /\bsilver\b/i.test(heading)
     ? heading.replace(/\b(?:(?:925|92\.5%?) )?(?:sterling )?silver\b/i, '925 Sterling Silver')
     : heading + ' in 925 Sterling Silver';
@@ -197,7 +221,7 @@ export function productListingTitle(product: ProductSeoInput) {
   return [heading.slice(0, Math.max(70, 147 - suffix.length)).trim(), suffix].filter(Boolean).join(' - ').slice(0, 150);
 }
 
-export function productOverview(product: ProductSeoInput) {
+function baseOverview(product: ProductSeoInput) {
   if (product.description?.trim()) return correctSpelling(product.description);
   const { name, main, secondary, diamond, set, gross } = listingFacts(product);
   const stones = [main, ...secondary].filter(Boolean);
@@ -222,14 +246,28 @@ export function productOverview(product: ProductSeoInput) {
   return copy.join(' ');
 }
 
+export function productOverview(product: ProductSeoInput) {
+  const { style, shape, colour } = listingFacts(product);
+  const parts = [baseOverview(product)];
+  if (style || shape) {
+    const design = style ? style.toLowerCase() + ' design' : 'design';
+    const centre = shape === 'Pear' ? 'pear-shaped' : shape.toLowerCase();
+    const palette = new Intl.ListFormat('en-GB').format(colour.toLowerCase().split('/'));
+    if (centre) parts.push('The ' + design + ' features ' + (/^[aeiou]/.test(centre) ? 'an ' : 'a ') + centre + ' centre stone.');
+    else if (palette) parts.push('The ' + design + ' features ' + palette + ' tones.');
+  }
+  return parts.join(' ');
+}
+
 export function productListingDescription(product: ProductSeoInput) {
   const { diamond, coloured, colour } = listingFacts(product);
   const parts = [productOverview(product)];
-  if (colour) parts.push('Colour: ' + colour + '.');
+  if (product.designStyle) parts.push('Silhouette: ' + product.designStyle + '.');
+  if (colour) parts.push('Color: ' + colour + '.');
   if (diamond) parts.push('Diamond Weight: ' + diamond + ' ct.');
   if (coloured) parts.push('Coloured Stone Weight: ' + coloured + ' ct.');
   if (isRingCategory(product.category)) {
-    parts.push('Indian ring sizes ' + RING_SIZES[0] + ' to ' + RING_SIZES.at(-1) + ' are selectable before adding to the bag.');
+    parts.push('Size: Indian ring sizes ' + RING_SIZES[0] + ' to ' + RING_SIZES.at(-1) + '. Select your size on the product page.');
   }
   if (getSku(product)) parts.push('Design reference: ' + getSku(product) + '.');
   return parts.join(' ');

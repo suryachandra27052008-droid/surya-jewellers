@@ -14,6 +14,7 @@ import {
   getProductSeoTitle,
   getProductImageAlt,
   listingFacts,
+  listingImages,
   productHeading,
   productOverview,
   productType,
@@ -34,6 +35,10 @@ const PRODUCT_QUERY = `
     grossWeight,
     mainStoneType,
     stoneColour,
+    productColour,
+    designStyle,
+    centreShape,
+    shoppingPhotoUrl,
     diamondWeight,
     diamondColorClarity,
     secondaryStoneType,
@@ -57,6 +62,10 @@ type ProductDoc = {
   grossWeight?: number;
   mainStoneType?: string;
   stoneColour?: string;
+  productColour?: string;
+  designStyle?: string;
+  centreShape?: string;
+  shoppingPhotoUrl?: string;
   diamondWeight?: number;
   diamondColorClarity?: string;
   secondaryStoneType?: string;
@@ -92,7 +101,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const canonicalSlug = getProductCanonicalSlug(product);
   const title = getProductSeoTitle(product);
   const description = getProductMetaDescription(product);
-  const image = product.images?.find(Boolean);
+  const image = listingImages(product)[0];
   return {
     title: { absolute: title },
     description,
@@ -162,12 +171,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     mainStoneType: facts.main || 'None',
     heading: productHeading(raw),
     colour: facts.colour,
+    style: facts.style,
+    centreShape: facts.shape,
     collection: collection && { slug: collection.slug, title: collection.title },
     diamondColorClarity: raw.diamondColorClarity || '',
     description: productOverview(raw),
     inStock: raw.inStock ?? true,
     stockQuantity: raw.stockQuantity ?? 1,
-    images: raw.images?.filter(Boolean) || [],
+    images: listingImages(raw),
     secondaryStoneType: facts.secondary.join(', '),
     csWeight: facts.coloured || 0,
     diamondWeight: facts.diamond || 0,
@@ -191,7 +202,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     material: '925 sterling silver',
     category: productType(raw) || undefined,
     color: facts.colour || undefined,
+    size: isRingCategory(raw.category) ? RING_SIZES.map(size => 'India ' + size) : undefined,
     additionalProperty: [
+      { name: 'Silhouette', value: facts.style },
+      { name: 'Centre stone shape', value: facts.shape },
       { name: 'Main stone', value: facts.main },
       { name: 'Secondary stones', value: facts.secondary.join(', ') },
       { name: 'Diamond weight', value: facts.diamond && facts.diamond + ' ct' },

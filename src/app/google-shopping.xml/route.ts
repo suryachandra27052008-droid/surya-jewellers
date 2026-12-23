@@ -14,7 +14,8 @@ export async function GET() {
     "products": *[${SHOPPING_FILTER}] | order(_id asc) {
       _id, name, "slug": slug.current, sku, price, description, "category": category->name,
       mainStoneType, secondaryStoneType, grossWeight, silverWeight, csWeight, diamondWeight,
-      stoneColour, manufacturerPartNumber, gtin, "images": images[].asset->url
+      stoneColour, productColour, designStyle, centreShape, shoppingPhotoUrl,
+      manufacturerPartNumber, gtin, "images": images[].asset->url
     },
     "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
       saleEnabled, saleDiscountPercent, saleStartDate, saleEndDate,

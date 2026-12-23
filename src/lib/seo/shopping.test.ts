@@ -5,6 +5,26 @@ const photo = 'https://cdn.sanity.io/images/example.jpg';
 const ring = { _id: 'r1', name: 'Ruby & Emerald Ring', slug: 'ruby-ring', price: 2000, images: [photo] };
 
 describe('Google Shopping feed', () => {
+  it('uses the reviewed close-up, preserves the gallery and falls back after removal', () => {
+    const close = photo + '?detail=1';
+    const product = { ...ring, shoppingPhotoUrl: close, images: [photo, close, photo] };
+    const xml = shoppingFeed([product], null);
+    expect(xml).toContain('<g:image_link>' + close + '</g:image_link>');
+    expect(xml).toContain('<g:additional_image_link>' + photo + '</g:additional_image_link>');
+    expect(shoppingFeed([{ ...product, images: [photo] }], null)).not.toContain(close);
+  });
+
+  it('exports visible colours, outline and design without claiming a stone cut or duplicating stock', () => {
+    const xml = shoppingFeed([{ ...ring, category: 'Rings', productColour: 'Pink / Green / Silver',
+      centreShape: 'Oval', designStyle: 'Halo' }], null);
+    expect(xml).toContain('Ruby &amp; Emerald Halo Ring with Oval Centre in 925 Sterling Silver');
+    expect(xml).toContain('<g:color>Pink/Green/Silver</g:color>');
+    expect(xml).toContain('Centre stone shape');
+    expect(xml).toContain('Silhouette');
+    expect(xml).toContain('Indian ring sizes 5 to 20');
+    expect(xml).not.toMatch(/\bcut\b|<g:item_group_id>/i);
+  });
+
   it('uses recorded stones, metal and weight without inferring shade or inventing variants', () => {
     const xml = shoppingFeed([{ ...ring, name: 'Ruby Emerald Ring', category: 'Rings',
       mainStoneType: 'Ruby', secondaryStoneType: 'Emerald', grossWeight: 5, diamondWeight: 0.1 }], null);

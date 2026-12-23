@@ -1,7 +1,7 @@
 import { calculateSaleTotals, type SeasonalSaleSettings } from '@/lib/sale';
 import { getShipping } from '@/lib/shipping';
 import type { ShippingPromotionSettings } from '@/lib/shipping-promotion';
-import { getProductCanonicalSlug, listingFacts, productType, productListingTitle, productListingDescription, SITE_URL, type ProductSeoInput } from './product';
+import { getProductCanonicalSlug, listingFacts, listingImages, productType, productListingTitle, productListingDescription, SITE_URL, type ProductSeoInput } from './product';
 import { isRingCategory, RING_SIZES } from '@/lib/ring-size';
 
 // Use product-level destination rates for Google's automatic currency conversion.
@@ -46,13 +46,15 @@ function detail(section: string, name: string, value: string) {
 }
 
 function attributes(p: ShoppingProduct) {
-  const { main, secondary, colour, gross, diamond, coloured, set } = listingFacts(p);
+  const { main, secondary, colour, gross, diamond, coloured, set, style, shape } = listingFacts(p);
   const category = set ? 6463 : googleCategories.get(p.category?.trim().toLowerCase() || '');
   const gtin = p.gtin?.trim();
   const mpn = p.manufacturerPartNumber?.trim();
   const fields: string[] = [];
   if (p.category) fields.push('<g:product_type>' + xml(productType(p)) + '</g:product_type>');
   if (gross) fields.push('<g:product_weight>' + gross + ' g</g:product_weight>');
+  if (style) fields.push(detail('Design', 'Silhouette', style));
+  if (shape) fields.push(detail('Design', 'Centre stone shape', shape));
   if (main) fields.push(detail('Gemstones', 'Main stone', main));
   if (secondary.length) fields.push(detail('Gemstones', 'Secondary stones', secondary.join(', ')));
   if (diamond) fields.push(detail('Gemstones', 'Diamond weight', diamond + ' ct'));
@@ -72,7 +74,7 @@ export function shoppingFeed(products: ShoppingProduct[], settings: (SeasonalSal
   const seen = new Set<string>();
   const items: string[] = [];
   for (const p of products) {
-    const images = [...new Set(p.images?.filter((url): url is string => !!url && url.startsWith('https://cdn.sanity.io/')))];
+    const images = listingImages(p).filter(url => url.startsWith('https://cdn.sanity.io/'));
     if (!images.length || !p.name?.trim() || !Number.isFinite(p.price) || p.price < 1000 ||
         p.inStock === false || (p.stockQuantity ?? 1) <= 0) continue;
     const url = SITE_URL + '/products/' + getProductCanonicalSlug(p);

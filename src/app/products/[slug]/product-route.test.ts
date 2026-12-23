@@ -22,6 +22,9 @@ describe('product route missing-page handling', () => {
     expect(product.heading).toBe('Blue Sapphire & Diamond Ring in 925 Sterling Silver');
     expect(schema.name).toBe(product.heading + ' - 5 g - RNG10');
     expect(schema.color).toBe('Blue');
+    expect(schema.size).toHaveLength(16);
+    expect(schema.size[0]).toBe('India 5');
+    expect(schema.size.at(-1)).toBe('India 20');
     expect(schema.description).toContain(product.description);
     expect(schema.category).toBe('Jewellery > Rings > Blue Sapphire Rings');
     expect(schema.offers.price).toBe(9000);
