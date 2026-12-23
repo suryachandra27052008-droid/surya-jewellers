@@ -1,4 +1,4 @@
-import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS, RETURN_WINDOWS } from '@/lib/exchanges';
 import { INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
 
 export const faqs = [
@@ -20,7 +20,7 @@ export const faqs = [
   {
     question: 'Can I return or exchange my jewellery?',
     answer:
-      [EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, INTERNATIONAL_CUSTOMS_NOTICE, CONSUMER_RIGHTS, 'Contact suryajewellersjaipur@gmail.com or +91 99839 39306 before sending your piece.'].join(' '),
+      [EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, ...RETURN_WINDOWS.map(({ country, notice }) => country + ': ' + notice), INTERNATIONAL_CUSTOMS_NOTICE, CONSUMER_RIGHTS, 'Contact suryajewellersjaipur@gmail.com or +91 99839 39306 before sending your piece.'].join(' '),
   },
   {
     question: 'Can I visit your store in Jaipur?',

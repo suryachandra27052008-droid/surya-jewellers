@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
-import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS, RETURN_WINDOWS, RETURN_INSTRUCTIONS, RETURN_REFUNDS } from '@/lib/exchanges';
 
 export const metadata: Metadata = {
   title: { absolute: 'Terms of Service | Surya Jewellers' },
@@ -48,6 +48,14 @@ const sections = [
     ],
   },
   {
+    title: 'Returns in Italy and Saudi Arabia',
+    paragraphs: [
+      ...RETURN_WINDOWS.map(({ country, notice, details }) => country + ': ' + notice + ' ' + details),
+      RETURN_INSTRUCTIONS,
+      RETURN_REFUNDS,
+    ],
+  },
+  {
     title: 'International Consumer Rights',
     paragraphs: [
       'Where EU or UK consumer distance-selling law applies, consumers generally have 14 days after receiving goods to notify us of withdrawal without giving a reason, and a further 14 days to return them. Notify us by email or another clear statement identifying the order. A genuinely personalised or made-to-specification item may be exempt where the law allows; being one-of-a-kind alone is not such an exemption.',
@@ -77,7 +85,7 @@ export default function TermsPage() {
       <div className="mx-auto max-w-3xl">
         <p className="mb-4 text-xs uppercase tracking-[0.25em] text-gold">Surya Jewellers</p>
         <h1 className="font-serif text-4xl sm:text-5xl">Terms of Service</h1>
-        <p className="mt-5 text-sm leading-7 text-white/70">Updated 22 December 2026. The exchange policy applies to new orders from publication. Earlier orders keep the policy in effect at purchase.</p>
+        <p className="mt-5 text-sm leading-7 text-white/70">Updated 24 December 2026. Earlier orders keep the policy in effect at purchase. Statutory rights always apply.</p>
         <nav aria-label="Related policies" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gold">
           <Link href="/shipping" className="py-2 underline underline-offset-4">Shipping &amp; Exchanges</Link>
           <Link href="/privacy" className="py-2 underline underline-offset-4">Privacy Policy</Link>

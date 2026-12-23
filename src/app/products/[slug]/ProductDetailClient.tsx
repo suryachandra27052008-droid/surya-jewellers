@@ -375,7 +375,7 @@ export default function ProductDetailClient({
 
               <ShippingOffer />
               <Link className="text-xs underline underline-offset-4" href="/shipping#exchanges">
-                Exchanges only within 7 days for eligible pieces. Statutory rights apply.
+                7-day exchanges for eligible pieces. Return rights vary by country.
               </Link>
               <div className="hidden md:block">{purchaseButton}</div>
               <div className="text-sm text-charcoal-muted leading-relaxed space-y-3">

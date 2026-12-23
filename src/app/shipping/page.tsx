@@ -7,7 +7,7 @@ import { useCurrencyStore, formatPrice } from '@/stores/currency-store';
 import { INTERNATIONAL_SHIPPING_FEE, INTERNATIONAL_CUSTOMS_NOTICE } from '@/lib/shipping';
 import { useStorefrontSettings } from '@/hooks/use-storefront-settings';
 import { formatShippingOfferDate } from '@/lib/shipping-promotion';
-import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS } from '@/lib/exchanges';
+import { EXCHANGE_POLICY, EXCHANGE_CONDITION, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE, CONSUMER_RIGHTS, RETURN_WINDOWS, RETURN_INSTRUCTIONS, RETURN_REFUNDS } from '@/lib/exchanges';
 
 const shipping = [
   { icon: '✦', title: 'Free Shipping Across India', desc: 'Free standard shipping within India on orders of ₹2,000 or more. A ₹150 fee applies below that amount.' },
@@ -67,7 +67,7 @@ export default function ShippingPage() {
           </h1>
           <div className="w-16 h-[1px] bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mb-6" />
           <p className="text-white/45 font-light leading-relaxed">
-            Delivery costs, international duties and how to request an exchange.
+            Delivery costs, international duties, returns and exchanges.
           </p>
         </motion.div>
       </section>
@@ -123,13 +123,7 @@ export default function ShippingPage() {
         <div className="h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
         {/* Exchanges */}
-        <motion.section
-          id="exchanges"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.8 }}
-        >
+        <section id="exchanges" className="scroll-mt-32">
           <div className="flex items-center gap-4 mb-10">
             <div className="w-10 h-10 rounded-full border border-gold/30 bg-gold/10 flex items-center justify-center flex-shrink-0">
               <svg className="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -146,6 +140,18 @@ export default function ShippingPage() {
             {CONSUMER_RIGHTS} Where EU or UK distance-selling rules apply, the applicable 14-day withdrawal right takes priority.
             See our <Link href="/terms" className="text-gold underline underline-offset-4">Terms of Service</Link> for details.
           </p>
+          <div className="mb-8 space-y-4 text-sm leading-relaxed text-white/75">
+            {RETURN_WINDOWS.map(({ code, country, notice, details }) => (
+              <div key={code}>
+                <h3 className="mb-2 font-serif text-xl text-white">Returns in {country}</h3>
+                <p>{notice} {details}</p>
+              </div>
+            ))}
+            <h3 className="font-serif text-xl text-white">Returning by mail and receiving your refund</h3>
+            <p className="break-words">{RETURN_INSTRUCTIONS}</p>
+            <p>{RETURN_REFUNDS}</p>
+          </div>
+          <h3 className="mb-4 font-serif text-xl text-white">Voluntary exchanges</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             {exchanges.map((item, i) => (
               <motion.div
@@ -174,7 +180,7 @@ export default function ShippingPage() {
             className="border border-gold/20 bg-gold/5 p-8 rounded-sm text-center"
           >
             <p className="text-gold/70 tracking-[0.3em] uppercase text-xs mb-3">✦ Get in Touch</p>
-            <h3 className="font-serif text-xl text-white mb-4">Need an exchange or help with a faulty item?</h3>
+            <h3 className="font-serif text-xl text-white mb-4">Need help with a return, exchange or faulty item?</h3>
             <p className="text-white/50 text-sm font-light mb-6 max-w-md mx-auto">
               Reach out to us before sending anything back and we will guide you through the process.
             </p>
@@ -200,7 +206,7 @@ export default function ShippingPage() {
               </a>
             </div>
           </motion.div>
-        </motion.section>
+        </section>
 
         {/* Bottom nav */}
         <motion.div

@@ -17,7 +17,7 @@ import ShippingOffer from '@/components/ui/ShippingOffer';
 import type { ActiveCoupon } from '@/lib/coupon';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import { COUNTRIES, countryCode, postalCodeError, postalCodeRequired } from '@/lib/countries';
-import { INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE } from '@/lib/exchanges';
+import { checkoutReturnNotice, INDIA_EXCHANGE, INTERNATIONAL_EXCHANGE } from '@/lib/exchanges';
 import { analyticsSession } from '@/lib/shopping-analytics';
 import { cartLineKey } from '@/lib/ring-size';
 import { cartPricesMatch } from '@/lib/cart-pricing';
@@ -131,6 +131,7 @@ export default function CheckoutPage() {
   const discountAmount = activeDiscount?.amount ?? 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const isIndia = normalizeShippingCountry(form.country) === 'IN';
+  const returnNotice = checkoutReturnNotice(countryCode(form.country));
   const shipping = form.country.trim() ? getShipping(discountedSubtotal, form.country, saleSettings) : 0;
   const baseTotal = discountedSubtotal + shipping;
   const conversionFee = currencyConversionFee(baseTotal, { provider: 'razorpay', currency });
@@ -546,7 +547,8 @@ export default function CheckoutPage() {
 
                   {countryCode(form.country) && <div className="mb-4 space-y-2 text-xs leading-5 text-charcoal-muted">
                     {!isIndia && <p>{INTERNATIONAL_CUSTOMS_NOTICE}</p>}
-                    <p>Change of mind: exchanges only within 7 days for eligible pieces. {isIndia ? INDIA_EXCHANGE : INTERNATIONAL_EXCHANGE} Statutory rights apply. <Link href="/shipping#exchanges" className="underline">Shipping and exchange terms</Link></p>
+                    {returnNotice && <p>{returnNotice}</p>}
+                    <p>Voluntary exchanges within 7 days for eligible pieces. {isIndia ? INDIA_EXCHANGE : INTERNATIONAL_EXCHANGE} Statutory rights apply. <Link href="/shipping#exchanges" className="underline">Shipping, returns and exchanges</Link></p>
                   </div>}
                   {countryCode(form.country) && (isIndia ? saleSettings?.domesticDeliveryEstimate : saleSettings?.internationalDeliveryEstimate) && <p className="mb-4 text-xs text-charcoal-muted">Estimated delivery: {isIndia ? saleSettings?.domesticDeliveryEstimate : saleSettings?.internationalDeliveryEstimate}</p>}
                   {formError && <p role="alert" className="mb-4 text-sm text-red-700">{formError}</p>}
